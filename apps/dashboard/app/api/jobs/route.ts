@@ -6,7 +6,12 @@ import { listJobs, startJob } from '@/lib/jobs';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = () => (hosted() ? bridge().listJobs().then((jobs) => json(jobs), failure) : json(listJobs()));
+export const GET = () =>
+  hosted()
+    ? bridge()
+        .listJobs()
+        .then((jobs) => json(jobs), failure)
+    : json(listJobs());
 
 /** Starts an action (deploy, rollback, ...) as a background job and returns it. Output is read from /api/jobs/:id/stream. */
 export async function POST(req: Request) {

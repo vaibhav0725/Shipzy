@@ -72,7 +72,10 @@ const PROJECTS: Demo[] = [
     live: true,
     bytes: 9_800_000,
     files: 88,
-    env: { production: ['VITE_API_URL', 'VITE_STRIPE_KEY', 'VITE_SENTRY_DSN', 'VITE_FLAGS_URL', 'VITE_SITE_URL'], preview: ['VITE_API_URL'] },
+    env: {
+      production: ['VITE_API_URL', 'VITE_STRIPE_KEY', 'VITE_SENTRY_DSN', 'VITE_FLAGS_URL', 'VITE_SITE_URL'],
+      preview: ['VITE_API_URL'],
+    },
   },
   {
     name: 'blog',
@@ -139,16 +142,41 @@ function manifest(p: Demo) {
     domains: p.domains.length ? p.domains : undefined,
     siteHost: p.siteHost,
     previews: p.openPreviews
-      ? Object.fromEntries(p.openPreviews.map((pr, i) => [String(pr), { host: `${p.name}-pr-${pr}.preview.example.com`, id: deploymentId((40 + i * 25) * MIN, `${p.name}pr${pr}`), sha: '3f9c2ab', updatedAt: ago((40 + i * 25) * MIN) }]))
+      ? Object.fromEntries(
+          p.openPreviews.map((pr, i) => [
+            String(pr),
+            {
+              host: `${p.name}-pr-${pr}.preview.example.com`,
+              id: deploymentId((40 + i * 25) * MIN, `${p.name}pr${pr}`),
+              sha: '3f9c2ab',
+              updatedAt: ago((40 + i * 25) * MIN),
+            },
+          ]),
+        )
       : undefined,
   };
 }
 
 function domainRows(only?: string) {
   const rows = PROJECTS.flatMap((p) =>
-    p.domains.map((host, i) => ({ host, project: p.name, stack: 'CREATE_COMPLETE', certificate: 'ISSUED', dns: 'ok', distribution: `d${i + 5}e6f7a8b9c0d1.cloudfront.net` })),
+    p.domains.map((host, i) => ({
+      host,
+      project: p.name,
+      stack: 'CREATE_COMPLETE',
+      certificate: 'ISSUED',
+      dns: 'ok',
+      distribution: `d${i + 5}e6f7a8b9c0d1.cloudfront.net`,
+    })),
   );
-  if (!only) rows.push({ host: '*.preview.example.com', project: '(previews)', stack: 'CREATE_COMPLETE', certificate: 'ISSUED', dns: 'ok', distribution: 'd9f0a1b2c3d4e5.cloudfront.net' });
+  if (!only)
+    rows.push({
+      host: '*.preview.example.com',
+      project: '(previews)',
+      stack: 'CREATE_COMPLETE',
+      certificate: 'ISSUED',
+      dns: 'ok',
+      distribution: 'd9f0a1b2c3d4e5.cloudfront.net',
+    });
   return only ? rows.filter((r) => r.project === only) : rows;
 }
 
@@ -184,7 +212,12 @@ export function demoRead(args: string[]): unknown {
       stack: { name: 'Deployer', status: 'UPDATE_COMPLETE', updated: ago(3 * 24 * 60 * MIN) },
       bucket: 'deployer-sites-0a1b2c3d4e5f',
       distribution: { id: 'E1ABCDEF2GHIJK', url: 'https://d0a1b2c3d4e5f6.cloudfront.net' },
-      builds: { project: 'Build45A36621-demo', engine: true, webhookUrl: 'https://example.lambda-url.us-east-1.on.aws/', last: { status: 'SUCCEEDED', project: 'acme-site', startedAt: ago(12 * MIN), took: '1m 42s' } },
+      builds: {
+        project: 'Build45A36621-demo',
+        engine: true,
+        webhookUrl: 'https://example.lambda-url.us-east-1.on.aws/',
+        last: { status: 'SUCCEEDED', project: 'acme-site', startedAt: ago(12 * MIN), took: '1m 42s' },
+      },
       githubProjects: PROJECTS.filter((p) => p.repo).length,
       domains: PROJECTS.reduce((n, p) => n + p.domains.length, 0),
       previewDomains: ['preview.example.com'],
@@ -289,7 +322,10 @@ export function demoScript(args: string[]): Line[] {
     case 'prune':
       return [[300, args.includes('--dry-run') ? 'Nothing to prune.' : 'Cleaned up 0 old deployments.']];
     case 'env':
-      return [[300, `Set ${args[2] ?? 'NEXT_PUBLIC_API_URL'} for production builds of ${project}.`], [100, 'Applies to the next build, not to what is live now.']];
+      return [
+        [300, `Set ${args[2] ?? 'NEXT_PUBLIC_API_URL'} for production builds of ${project}.`],
+        [100, 'Applies to the next build, not to what is live now.'],
+      ];
     case 'domain':
       return [
         [300, 'DNS: using the Route 53 zone example.com; the records are created for you.'],

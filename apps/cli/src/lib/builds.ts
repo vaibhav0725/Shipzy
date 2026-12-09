@@ -1,9 +1,4 @@
-import {
-  BatchGetBuildsCommand,
-  type Build,
-  CodeBuildClient,
-  ListBuildsForProjectCommand,
-} from '@aws-sdk/client-codebuild';
+import { BatchGetBuildsCommand, type Build, CodeBuildClient, ListBuildsForProjectCommand } from '@aws-sdk/client-codebuild';
 import { CloudWatchLogsClient, GetLogEventsCommand } from '@aws-sdk/client-cloudwatch-logs';
 
 let sharedBuild: CodeBuildClient | undefined;

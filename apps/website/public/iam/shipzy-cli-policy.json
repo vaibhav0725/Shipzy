@@ -226,10 +226,7 @@
     {
       "Sid": "SpendingAlert",
       "Effect": "Allow",
-      "Action": [
-        "budgets:ViewBudget",
-        "budgets:ModifyBudget"
-      ],
+      "Action": ["budgets:ViewBudget", "budgets:ModifyBudget"],
       "Resource": "arn:aws:budgets::ACCOUNT_ID:budget/Deployer*"
     },
     {

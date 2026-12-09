@@ -46,7 +46,8 @@ async function change(zoneId: string, action: 'UPSERT' | 'DELETE', set: Resource
   } catch (err) {
     // A delete whose answer was lost on the network succeeds on the server and fails on the SDK's retry. The record
     // being gone is what was asked for.
-    if (action === 'DELETE' && (err as { name?: string }).name === 'InvalidChangeBatch' && /not found/i.test((err as Error).message)) return;
+    if (action === 'DELETE' && (err as { name?: string }).name === 'InvalidChangeBatch' && /not found/i.test((err as Error).message))
+      return;
     throw err;
   }
 }

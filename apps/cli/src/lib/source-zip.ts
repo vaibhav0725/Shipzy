@@ -66,10 +66,7 @@ export function zipSource(dir: string): SourceZip {
     if (total > MAX_BYTES) {
       throw new Error(`Source is larger than ${MAX_BYTES / 1048576} MB after exclusions; check your .gitignore.`);
     }
-    entries[rel] = [
-      fs.readFileSync(full),
-      { mtime: stat.mtime, os: 3, attrs: (((0o100000 | (stat.mode & 0o777)) << 16) >>> 0) },
-    ];
+    entries[rel] = [fs.readFileSync(full), { mtime: stat.mtime, os: 3, attrs: ((0o100000 | (stat.mode & 0o777)) << 16) >>> 0 }];
   }
 
   const files = Object.keys(entries).length;

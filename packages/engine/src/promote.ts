@@ -93,7 +93,13 @@ async function promoteProduction(event: PromoteEvent) {
 
   await updateManifest(site.bucket, event.project, (m) => {
     if (!m.deployments.some((d) => d.id === event.id)) {
-      m.deployments.push({ id: event.id, createdAt: new Date().toISOString(), files: event.files, framework: event.framework, routing: event.routing });
+      m.deployments.push({
+        id: event.id,
+        createdAt: new Date().toISOString(),
+        files: event.files,
+        framework: event.framework,
+        routing: event.routing,
+      });
     }
     for (const host of hosts) m.live[host] = event.id;
   });

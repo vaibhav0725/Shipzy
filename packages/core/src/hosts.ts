@@ -37,7 +37,9 @@ export async function resolveTargetHosts(
   if (explicit && explicit.length > 0) return unique(explicit);
   const own = sources.siteHost ? [sources.siteHost] : [];
   if (sources.domains && sources.domains.length > 0) {
-    return unique((await ownsDefault(site, project, defaultHost)) ? [...sources.domains, ...own, defaultHost] : [...sources.domains, ...own]);
+    return unique(
+      (await ownsDefault(site, project, defaultHost)) ? [...sources.domains, ...own, defaultHost] : [...sources.domains, ...own],
+    );
   }
   if (own.length > 0) return unique(own);
   return [defaultHost.toLowerCase()];

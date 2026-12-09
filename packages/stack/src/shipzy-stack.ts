@@ -70,20 +70,14 @@ export class ShipzyStack extends cdk.Stack {
         origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-        functionAssociations: [
-          { function: router, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
-        ],
+        functionAssociations: [{ function: router, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
       },
     });
 
     // The distribution's Origin Access Control is account-global by name as well (see above).
     const oac = this.node.findAll().find((c): c is cloudfront.CfnOriginAccessControl => c instanceof cloudfront.CfnOriginAccessControl);
     oac?.addPropertyOverride('OriginAccessControlConfig.Name', {
-      'Fn::If': [
-        isDefaultStack.logicalId,
-        'DeployerCdnOrigin1S3OriginAccessControl657ACE9E',
-        { 'Fn::Sub': '${AWS::StackName}-oac' },
-      ],
+      'Fn::If': [isDefaultStack.logicalId, 'DeployerCdnOrigin1S3OriginAccessControl657ACE9E', { 'Fn::Sub': '${AWS::StackName}-oac' }],
     });
 
     // Custom-domain distributions (see `shipzy domain`) are separate stacks that read this bucket through the
@@ -95,7 +89,16 @@ export class ShipzyStack extends cdk.Stack {
         principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
         actions: ['s3:GetObject'],
         resources: [bucket.arnForObjects('*')],
-        conditions: { StringLike: { 'AWS:SourceArn': cdk.Stack.of(this).formatArn({ service: 'cloudfront', region: '', resource: 'distribution', resourceName: '*' }) } },
+        conditions: {
+          StringLike: {
+            'AWS:SourceArn': cdk.Stack.of(this).formatArn({
+              service: 'cloudfront',
+              region: '',
+              resource: 'distribution',
+              resourceName: '*',
+            }),
+          },
+        },
       }),
     );
 
@@ -142,11 +145,7 @@ export class ShipzyStack extends cdk.Stack {
 
     const lambdaCode = (key: string) =>
       ({
-        'Fn::If': [
-          hasEngine.logicalId,
-          { S3Bucket: builds.bucketName, S3Key: key },
-          { ZipFile: ENGINE_PLACEHOLDER },
-        ],
+        'Fn::If': [hasEngine.logicalId, { S3Bucket: builds.bucketName, S3Key: key }, { ZipFile: ENGINE_PLACEHOLDER }],
       }) as unknown;
 
     const makeFunction = (id: string, suffix: string, handler: string, memory: number, timeout: number, env: Record<string, string>) => {
@@ -235,7 +234,9 @@ export class ShipzyStack extends cdk.Stack {
     project.addToRolePolicy(
       new iam.PolicyStatement({
         actions: ['ssm:GetParameters'],
-        resources: [cdk.Stack.of(this).formatArn({ service: 'ssm', resource: 'parameter', resourceName: 'deployer/' + cdk.Aws.STACK_NAME + '/*' })],
+        resources: [
+          cdk.Stack.of(this).formatArn({ service: 'ssm', resource: 'parameter', resourceName: 'deployer/' + cdk.Aws.STACK_NAME + '/*' }),
+        ],
       }),
     );
     engine.grantInvoke(project);
@@ -305,5 +306,6 @@ export class ShipzyStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'EngineFunctionName', { value: engine.functionName });
     new cdk.CfnOutput(this, 'WebhookUrl', { value: webhookUrl.url });
     new cdk.CfnOutput(this, 'WebhookSecretArn', { value: webhookSecret.secretArn });
-    new cdk.CfnOutput(this, 'GithubTokenSecretArn', { value: githubToken.secretArn });  }
+    new cdk.CfnOutput(this, 'GithubTokenSecretArn', { value: githubToken.secretArn });
+  }
 }

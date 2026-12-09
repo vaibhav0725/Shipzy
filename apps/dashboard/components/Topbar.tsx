@@ -15,13 +15,18 @@ function crumbsFor(path: string): { label: string; href?: string }[] {
   if (path === '/') return [root, { label: 'overview' }];
   if (path === '/projects') return [root, { label: 'projects' }];
   if (path === '/projects/new') return [root, { label: 'projects', href: '/projects' }, { label: 'new' }];
-  if (path.startsWith('/projects/')) return [root, { label: 'projects', href: '/projects' }, { label: decodeURIComponent(path.split('/')[2] ?? '') }];
+  if (path.startsWith('/projects/'))
+    return [root, { label: 'projects', href: '/projects' }, { label: decodeURIComponent(path.split('/')[2] ?? '') }];
   if (path === '/activity') return [root, { label: 'activity' }];
   if (path.startsWith('/jobs/')) return [root, { label: 'activity', href: '/activity' }, { label: `job ${path.split('/')[2] ?? ''}` }];
   return [root];
 }
 
-interface Entry { label: string; hint: string; href: string }
+interface Entry {
+  label: string;
+  hint: string;
+  href: string;
+}
 
 /** Command palette: jump to a page or a project. Opens with Cmd/Ctrl+K or "/". */
 function Palette({ onClose }: { onClose: () => void }) {
@@ -39,7 +44,11 @@ function Palette({ onClose }: { onClose: () => void }) {
       { label: 'New deployment', hint: 'page', href: '/projects/new' },
       { label: 'Activity', hint: 'page', href: '/activity' },
     ];
-    const found: Entry[] = (projects.data ?? []).map((p) => ({ label: p.name, hint: p.live[0]?.host ?? 'project', href: `/projects/${p.name}` }));
+    const found: Entry[] = (projects.data ?? []).map((p) => ({
+      label: p.name,
+      hint: p.live[0]?.host ?? 'project',
+      href: `/projects/${p.name}`,
+    }));
     const q = query.trim().toLowerCase();
     return [...pages, ...found].filter((e) => !q || e.label.toLowerCase().includes(q) || e.hint.toLowerCase().includes(q)).slice(0, 12);
   }, [projects.data, query]);
@@ -66,8 +75,14 @@ function Palette({ onClose }: { onClose: () => void }) {
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') onClose();
-            if (e.key === 'ArrowDown') { e.preventDefault(); setIndex((i) => Math.min(entries.length - 1, i + 1)); }
-            if (e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => Math.max(0, i - 1)); }
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setIndex((i) => Math.min(entries.length - 1, i + 1));
+            }
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setIndex((i) => Math.max(0, i - 1));
+            }
             if (e.key === 'Enter') go(entries[index]);
           }}
         />
@@ -128,12 +143,20 @@ export default function Topbar() {
         <span>Search projects and pages</span>
         <span className="kbd">⌘K</span>
       </button>
-      <a className="toplink" href={DOCS_URL} target="_blank" rel="noreferrer">Docs</a>
+      <a className="toplink" href={DOCS_URL} target="_blank" rel="noreferrer">
+        Docs
+      </a>
       {mode?.hosted && mode.user && (
         // A plain form post: the server clears the cookie and sends the browser back to the sign-in.
         <form method="post" action="/auth/logout" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <span className="toplink">{mode.user}</span>
-          <button type="submit" className="toplink" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, font: 'inherit' }}>Sign out</button>
+          <button
+            type="submit"
+            className="toplink"
+            style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, font: 'inherit' }}
+          >
+            Sign out
+          </button>
         </form>
       )}
       {open && <Palette onClose={() => setOpen(false)} />}

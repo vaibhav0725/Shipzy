@@ -120,7 +120,7 @@ describe('hosted dashboard', () => {
     expect(proxy(req(url('/api/projects'), { headers: { cookie } })).status).toBe(401);
   });
 
-  it('refuses an unexpected Host, and allows the owner\'s custom domain', () => {
+  it("refuses an unexpected Host, and allows the owner's custom domain", () => {
     expect(proxy(req('https://evil.example.com/auth/login')).status).toBe(403);
     vi.stubEnv('SHIPZY_PUBLIC_HOST', 'dash.example.com');
     expect(proxy(req('https://dash.example.com/auth/login')).status).toBe(200);

@@ -80,7 +80,13 @@ describe('listRoutes', () => {
   it('pages through the store and keeps only host keys', async () => {
     kvs
       .on(ListKeysCommand)
-      .resolvesOnce({ Items: [{ Key: 'host:a.example.com', Value: 'a/d-1' }, { Key: 'mode:a/d-1', Value: 'html' }], NextToken: 'next' })
+      .resolvesOnce({
+        Items: [
+          { Key: 'host:a.example.com', Value: 'a/d-1' },
+          { Key: 'mode:a/d-1', Value: 'html' },
+        ],
+        NextToken: 'next',
+      })
       .resolvesOnce({ Items: [{ Key: 'host:b.example.com', Value: 'b/d-2' }] });
     expect(await listRoutes(ARN)).toEqual([
       { host: 'a.example.com', target: 'a/d-1' },

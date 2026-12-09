@@ -26,7 +26,14 @@ export function cliCommand(args: string[]): { file: string; argv: string[] } {
 export function childEnv(extra?: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const name of Object.keys(env)) {
-    if (name === 'NODE_ENV' || name === 'PORT' || name === 'HOSTNAME' || name.startsWith('NEXT_') || name.startsWith('__NEXT_') || name.startsWith('SHIPZY_DASH')) {
+    if (
+      name === 'NODE_ENV' ||
+      name === 'PORT' ||
+      name === 'HOSTNAME' ||
+      name.startsWith('NEXT_') ||
+      name.startsWith('__NEXT_') ||
+      name.startsWith('SHIPZY_DASH')
+    ) {
       delete env[name];
     }
   }
@@ -79,7 +86,12 @@ function run(args: string[]): Promise<string> {
     child.on('error', (e) => reject(new CliError(`Could not start the shipzy CLI: ${e.message}`)));
     child.on('close', (code) => {
       if (code === 0) return resolve(out);
-      const message = (err.trim() || out.trim()).replace(/^Error:\s*/, '').split('\n').filter(Boolean).slice(-3).join(' ');
+      const message = (err.trim() || out.trim())
+        .replace(/^Error:\s*/, '')
+        .split('\n')
+        .filter(Boolean)
+        .slice(-3)
+        .join(' ');
       reject(new CliError(message || `The command failed (exit ${code}).`));
     });
   });

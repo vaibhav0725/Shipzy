@@ -1,14 +1,6 @@
 import { colorStatus, ui, uiErr } from '../lib/ui.js';
 import * as fs from 'node:fs';
-import {
-  assertProjectName,
-  readManifest,
-  readPreviewBases,
-  routeTarget,
-  setRoute,
-  updatePreviewBases,
-  updateManifest,
-} from '@shipzy/core';
+import { assertProjectName, readManifest, readPreviewBases, routeTarget, setRoute, updatePreviewBases, updateManifest } from '@shipzy/core';
 import {
   describeCertificate,
   findCertificate,
@@ -44,11 +36,15 @@ function relativeName(name: string): string | undefined {
 }
 
 function printRecord(intro: string, rec: { type: string; name: string; value: string }): void {
-  console.log(`\n${ui.bold(intro)}\n  ${ui.dim('Type ')}  ${rec.type}\n  ${ui.dim('Name ')}  ${ui.accent(rec.name)}\n  ${ui.dim('Value')}  ${ui.accent(rec.value)}`);
+  console.log(
+    `\n${ui.bold(intro)}\n  ${ui.dim('Type ')}  ${rec.type}\n  ${ui.dim('Name ')}  ${ui.accent(rec.name)}\n  ${ui.dim('Value')}  ${ui.accent(rec.value)}`,
+  );
   const short = relativeName(rec.name);
   if (short) {
     console.log(
-      ui.dim(`\n  Providers like GoDaddy and Namecheap add your main domain to the Name themselves. If yours does, enter only:\n  ${short}\n  (that assumes your main domain is ${rec.name.replace(/\.$/, '').split('.').slice(-2).join('.')}).`),
+      ui.dim(
+        `\n  Providers like GoDaddy and Namecheap add your main domain to the Name themselves. If yours does, enter only:\n  ${short}\n  (that assumes your main domain is ${rec.name.replace(/\.$/, '').split('.').slice(-2).join('.')}).`,
+      ),
     );
   }
   console.log('');
@@ -93,9 +89,11 @@ export async function domainAdd(hostArg: string, opts: DomainAddOptions, global:
   }
   if (!opts.preview) {
     const owner = await projectOfDomain(out.bucket, host);
-    if (owner && owner !== opts.project) throw new Error(`${host} already belongs to project "${owner}". Remove it there first: shipzy domain rm ${host}`);
+    if (owner && owner !== opts.project)
+      throw new Error(`${host} already belongs to project "${owner}". Remove it there first: shipzy domain rm ${host}`);
     // Every name under a preview domain is made by the preview system.
-    if (isPreviewHost(host, await readPreviewBases(out.bucket))) throw new Error(`${host} is under a preview domain, which is reserved for pull request previews.`);
+    if (isPreviewHost(host, await readPreviewBases(out.bucket)))
+      throw new Error(`${host} is under a preview domain, which is reserved for pull request previews.`);
   }
 
   const zone = opts.manual ? undefined : await findZone(host);
@@ -136,12 +134,16 @@ export async function domainAdd(hostArg: string, opts: DomainAddOptions, global:
             console.warn(
               uiErr.yellow(
                 `\n  The record exists, but at ${d.seenAt}: your DNS provider added "${d.extra}" to the name.\n` +
-                  `  Edit the record so its Name is only: ${rec.name.replace(/\.$/, '').slice(0, rec.name.replace(/\.$/, '').length - d.extra.length - 1) }\n  The Value stays the same. This will continue by itself once it is fixed.\n`,
+                  `  Edit the record so its Name is only: ${rec.name.replace(/\.$/, '').slice(0, rec.name.replace(/\.$/, '').length - d.extra.length - 1)}\n  The Value stays the same. This will continue by itself once it is fixed.\n`,
               ),
             );
           } else if (d.state === 'missing' && told === '' && secs >= 120) {
             told = 'missing';
-            console.warn(uiErr.yellow(`\n  The validation record is not visible in public DNS yet. Check that you added it exactly as printed above (DNS can take a few minutes to appear).\n`));
+            console.warn(
+              uiErr.yellow(
+                `\n  The validation record is not visible in public DNS yet. Check that you added it exactly as printed above (DNS can take a few minutes to appear).\n`,
+              ),
+            );
           }
         })
         .finally(() => (checking = false));
@@ -174,14 +176,18 @@ export async function domainAdd(hostArg: string, opts: DomainAddOptions, global:
   } else {
     printRecord(`Point ${host} at CloudFront with this DNS record:`, { type: 'CNAME', name: host, value: `${distribution}.` });
     if (isApex(host)) {
-      console.log('Note: many DNS providers (GoDaddy among them) cannot create a CNAME at the bare domain. Use a subdomain, or an ALIAS/ANAME record if yours offers one.');
+      console.log(
+        'Note: many DNS providers (GoDaddy among them) cannot create a CNAME at the bare domain. Use a subdomain, or an ALIAS/ANAME record if yours offers one.',
+      );
     }
   }
 
   // 4. Claim it for the project and serve what is live now
   if (opts.preview) {
     await updatePreviewBases(out.bucket, (bases) => [...bases, host.slice(2)]);
-    console.log(`${host} is ready for pull request previews. Turn them on for a project with: shipzy github connect -p <project> --repo <owner/name> --previews --reuse-token`);
+    console.log(
+      `${host} is ready for pull request previews. Turn them on for a project with: shipzy github connect -p <project> --repo <owner/name> --previews --reuse-token`,
+    );
     if (opts.wait === false) return console.log(`Check later with: shipzy domain verify ${host}`);
     return waitForDns(host, distribution);
   }
@@ -193,7 +199,11 @@ export async function domainAdd(hostArg: string, opts: DomainAddOptions, global:
     m.domains = [...new Set([...(m.domains ?? []), host])];
     if (id) m.live[host] = id;
   });
-  console.log(id ? ui.ok(`${ui.name(host)} now serves ${ui.name(project!)} (${ui.dim(id)}).`) : ui.ok(`${ui.name(host)} is ready; deploy ${project} to put something on it.`));
+  console.log(
+    id
+      ? ui.ok(`${ui.name(host)} now serves ${ui.name(project!)} (${ui.dim(id)}).`)
+      : ui.ok(`${ui.name(host)} is ready; deploy ${project} to put something on it.`),
+  );
 
   // 5. Wait for DNS to catch up
   if (opts.wait === false) return console.log(`Check later with: shipzy domain verify ${host}`);
@@ -203,7 +213,10 @@ export async function domainAdd(hostArg: string, opts: DomainAddOptions, global:
 async function waitForDns(host: string, distribution: string, serving = false): Promise<void> {
   console.log(ui.step('Waiting for DNS to reach the distribution...'));
   for (let waited = 0; waited <= 600; waited += 15) {
-    if ((await checkDns(host, distribution)) === 'ok') return console.log(serving ? `\n${ui.ok(ui.bold(ui.green('Live:')))} ${ui.url(`https://${host}`)}` : `\n${ui.ok(`DNS for ${host} is in place.`)}`);
+    if ((await checkDns(host, distribution)) === 'ok')
+      return console.log(
+        serving ? `\n${ui.ok(ui.bold(ui.green('Live:')))} ${ui.url(`https://${host}`)}` : `\n${ui.ok(`DNS for ${host} is in place.`)}`,
+      );
     await sleep(15_000);
   }
   console.log(`DNS has not reached the distribution yet (it can take a while). Check with: shipzy domain verify ${host}`);
@@ -211,7 +224,11 @@ async function waitForDns(host: string, distribution: string, serving = false): 
 
 export async function domainList(opts: { project?: string; json?: boolean }, global: GlobalOptions): Promise<void> {
   const out = await getOutputs(global.stackName);
-  const [stacks, bases, owners] = await Promise.all([listDomainStacks(global.stackName), readPreviewBases(out.bucket), domainOwners(out.bucket)]);
+  const [stacks, bases, owners] = await Promise.all([
+    listDomainStacks(global.stackName),
+    readPreviewBases(out.bucket),
+    domainOwners(out.bucket),
+  ]);
   const all = await Promise.all(
     stacks.map(async (s) => {
       const isBase = bases.includes(s.host.replace(/^\*\./, ''));
@@ -234,7 +251,12 @@ export async function domainList(opts: { project?: string; json?: boolean }, glo
   const rows = all.filter((r): r is NonNullable<typeof r> => r !== undefined);
   if (opts.json) return console.log(JSON.stringify(rows, null, 2));
   if (rows.length === 0) return console.log('No custom domains. Add one with: shipzy domain add <host> -p <project>');
-  console.log(table(['HOST', 'PROJECT', 'STACK', 'CERTIFICATE', 'DNS'], rows.map((r) => [ui.url(r.host), ui.name(r.project), colorStatus(r.stack), colorStatus(r.certificate), colorStatus(r.dns)])));
+  console.log(
+    table(
+      ['HOST', 'PROJECT', 'STACK', 'CERTIFICATE', 'DNS'],
+      rows.map((r) => [ui.url(r.host), ui.name(r.project), colorStatus(r.stack), colorStatus(r.certificate), colorStatus(r.dns)]),
+    ),
+  );
 }
 
 export async function domainVerify(hostArg: string, global: GlobalOptions): Promise<void> {
@@ -247,10 +269,16 @@ export async function domainVerify(hostArg: string, global: GlobalOptions): Prom
   const dns = stack?.distributionDomain ? await checkDns(host, stack.distributionDomain) : 'pending';
 
   const mark = (ok: boolean) => (ok ? ui.green('ok     ') : ui.red('MISSING'));
-  console.log(`${mark(Boolean(stack))} distribution stack ${stack ? `(${stack.status})` : '- run: shipzy domain add ' + host + ' -p <project>'}`);
+  console.log(
+    `${mark(Boolean(stack))} distribution stack ${stack ? `(${stack.status})` : '- run: shipzy domain add ' + host + ' -p <project>'}`,
+  );
   console.log(`${mark(cert?.status === 'ISSUED')} certificate ${cert ? `(${cert.status})` : ''}`);
-  console.log(`${mark(Boolean(project))} ${isBase ? 'registered as a preview domain' : 'claimed by a project'} ${project && !isBase ? `(${project})` : ''}`);
-  console.log(`${mark(dns === 'ok')} DNS ${dns === 'ok' ? 'reaches the distribution' : dns === 'wrong' ? 'resolves, but not to this distribution' : 'is not visible yet'}`);
+  console.log(
+    `${mark(Boolean(project))} ${isBase ? 'registered as a preview domain' : 'claimed by a project'} ${project && !isBase ? `(${project})` : ''}`,
+  );
+  console.log(
+    `${mark(dns === 'ok')} DNS ${dns === 'ok' ? 'reaches the distribution' : dns === 'wrong' ? 'resolves, but not to this distribution' : 'is not visible yet'}`,
+  );
   if (stack?.distributionDomain && dns !== 'ok') {
     console.log(`\nThe record to have: ${host} CNAME ${stack.distributionDomain} (or an alias to it).`);
   }
@@ -268,7 +296,13 @@ export async function domainRemove(hostArg: string, opts: { yes?: boolean }, glo
   const known = (await listDomainStacks(global.stackName)).some((s) => s.host === host);
   if (!known && !project && !(await findCertificate(host))) throw new Error(`${host} is not a domain of this stack.`);
 
-  if (!opts.yes && !(await confirmByTyping(`This removes ${host}${project ? ` (served by ${project})` : host.startsWith('*.') ? ' and every pull request preview served on it' : ''}: its distribution, certificate and DNS records made by this tool.`, host))) {
+  if (
+    !opts.yes &&
+    !(await confirmByTyping(
+      `This removes ${host}${project ? ` (served by ${project})` : host.startsWith('*.') ? ' and every pull request preview served on it' : ''}: its distribution, certificate and DNS records made by this tool.`,
+      host,
+    ))
+  ) {
     return console.log('Aborted.');
   }
   for (const line of await removeDomain(out, global, host)) console.log(line);

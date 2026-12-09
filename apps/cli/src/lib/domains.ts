@@ -19,7 +19,11 @@ import { deleteAliases, deleteCnameIf, findZone } from './route53.js';
 export const domainStackPrefix = (stackName: string) => `${stackName}-domain-`;
 
 export const slug = (host: string) =>
-  host.toLowerCase().replace(/^\*\./, 'wild-').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  host
+    .toLowerCase()
+    .replace(/^\*\./, 'wild-')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 export const domainStackName = (stackName: string, host: string) => `${domainStackPrefix(stackName)}${slug(host)}`;
 
@@ -29,7 +33,8 @@ const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 export function validateHost(raw: string, allowWildcard = false): string {
   const host = raw.trim().toLowerCase().replace(/\.$/, '');
   const wildcard = host.startsWith('*.');
-  if (wildcard && !allowWildcard) throw new Error(`"${raw}": wildcard domains are only for previews (use: shipzy domain add "${raw}" --preview).`);
+  if (wildcard && !allowWildcard)
+    throw new Error(`"${raw}": wildcard domains are only for previews (use: shipzy domain add "${raw}" --preview).`);
   const labels = (wildcard ? host.slice(2) : host).split('.');
   if (
     labels.length < 2 ||
@@ -53,8 +58,15 @@ export interface DomainStackInfo {
 }
 
 const LIVE_STATUSES = [
-  'CREATE_IN_PROGRESS', 'CREATE_COMPLETE', 'UPDATE_IN_PROGRESS', 'UPDATE_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE',
-  'ROLLBACK_COMPLETE', 'CREATE_FAILED', 'DELETE_FAILED', 'UPDATE_COMPLETE_CLEANUP_IN_PROGRESS',
+  'CREATE_IN_PROGRESS',
+  'CREATE_COMPLETE',
+  'UPDATE_IN_PROGRESS',
+  'UPDATE_COMPLETE',
+  'UPDATE_ROLLBACK_COMPLETE',
+  'ROLLBACK_COMPLETE',
+  'CREATE_FAILED',
+  'DELETE_FAILED',
+  'UPDATE_COMPLETE_CLEANUP_IN_PROGRESS',
 ] as const;
 
 export async function listDomainStacks(stackName: string): Promise<DomainStackInfo[]> {
@@ -200,7 +212,7 @@ export async function removeDomain(out: StackOutputs, global: GlobalOptions, hos
   } catch (err) {
     const name = (err as { name?: string }).name;
     if (name !== 'NoSuchBucket' && name !== 'ResourceNotFoundException') throw err;
-    notes.push('The stack\'s storage is already gone; skipped its routes and project records.');
+    notes.push("The stack's storage is already gone; skipped its routes and project records.");
   }
 
   const zone = await findZone(host).catch(() => undefined);
@@ -220,7 +232,8 @@ export async function removeDomain(out: StackOutputs, global: GlobalOptions, hos
   if (certArn) {
     const info = await describeCertificate(certArn).catch(() => undefined);
     if (info?.validation && zone) {
-      if (await deleteCnameIf(zone.id, info.validation.name, info.validation.value)) notes.push('Removed the certificate validation record from Route 53.');
+      if (await deleteCnameIf(zone.id, info.validation.name, info.validation.value))
+        notes.push('Removed the certificate validation record from Route 53.');
     } else if (info?.validation) {
       manual.push(`${info.validation.name}  (certificate validation record)`);
     }

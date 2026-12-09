@@ -28,10 +28,14 @@ function hostedLimits(action: unknown, body: Body): void {
     throw new InputError('There is no local folder here. Deploy a GitHub repository, or run `shipzy deploy <folder>` on your machine.');
   }
   if (action === 'env-import') {
-    throw new InputError('Importing a .env file is only available from your own machine (`shipzy env import`). Set variables one at a time here.');
+    throw new InputError(
+      'Importing a .env file is only available from your own machine (`shipzy env import`). Set variables one at a time here.',
+    );
   }
   if (action === 'deploy-github' && !v.flag(body.reuseToken)) {
-    throw new InputError('Here the GitHub token already stored in your AWS account is used. Connect it once with `shipzy github connect` on your machine.');
+    throw new InputError(
+      'Here the GitHub token already stored in your AWS account is used. Connect it once with `shipzy github connect` on your machine.',
+    );
   }
 }
 
@@ -198,10 +202,9 @@ export async function planAction(body: Body): Promise<ActionPlan> {
       // Turning previews on or off re-runs the connection with the settings it already has.
       const project = v.project(body.project);
       const enable = v.flag(body.enable);
-      const info = await runJson<{ source?: { repo: string; branch: string; host?: string; installCommand?: string; buildCommand?: string } }>(
-        ['list', '-p', project, '--json'],
-        0,
-      );
+      const info = await runJson<{
+        source?: { repo: string; branch: string; host?: string; installCommand?: string; buildCommand?: string };
+      }>(['list', '-p', project, '--json'], 0);
       const src = info.source;
       if (!src) throw new InputError(`${project} is not connected to a GitHub repository.`);
       return {
@@ -271,7 +274,12 @@ export async function planAction(body: Body): Promise<ActionPlan> {
       // Every value is a secret as far as the log is concerned.
       const secrets = content
         .split(/\r?\n/)
-        .map((l) => l.replace(/^\s*(export\s+)?[^=]*=/, '').trim().replace(/^(['"])(.*)\1$/, '$2'))
+        .map((l) =>
+          l
+            .replace(/^\s*(export\s+)?[^=]*=/, '')
+            .trim()
+            .replace(/^(['"])(.*)\1$/, '$2'),
+        )
         .filter((s) => s.length >= 4);
       return {
         label: `Import variables for ${project}`,

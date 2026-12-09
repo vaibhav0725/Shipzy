@@ -31,8 +31,8 @@ export class DashboardStack extends cdk.Stack {
     const mainStack = param('MainStackName', 'The main shipzy stack this dashboard manages');
     const codeBucket = param('CodeBucket', 'Bucket holding the code package');
     const codeKey = param('CodeKey', 'Key of the code package (uploaded by `shipzy dashboard --deploy`)');
-    const sitesBucket = param('SitesBucket', 'The main stack\'s sites bucket');
-    const buildsBucket = param('BuildsBucket', 'The main stack\'s builds bucket');
+    const sitesBucket = param('SitesBucket', "The main stack's sites bucket");
+    const buildsBucket = param('BuildsBucket', "The main stack's builds bucket");
     const kvsArn = param('KvsArn', 'The routing table');
     const buildProject = param('BuildProject', 'The CodeBuild project');
     const engineFunction = param('EngineFunction', 'The engine function');
@@ -53,7 +53,12 @@ export class DashboardStack extends cdk.Stack {
     // Session signing key (generated here, never printed) and the GitHub OAuth App's id and secret (set by `--configure`).
     const secret = new secretsmanager.Secret(this, 'Auth', {
       secretName: cdk.Fn.sub('DeployerDashboardAuth-${AWS::StackName}'),
-      generateSecretString: { secretStringTemplate: '{}', generateStringKey: 'sessionSecret', passwordLength: 48, excludePunctuation: true },
+      generateSecretString: {
+        secretStringTemplate: '{}',
+        generateStringKey: 'sessionSecret',
+        passwordLength: 48,
+        excludePunctuation: true,
+      },
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -71,9 +76,15 @@ export class DashboardStack extends cdk.Stack {
       statement(['sts:GetCallerIdentity', 'cloudformation:ListStacks', 'cloudwatch:GetMetricData', 'logs:DescribeLogGroups'], ['*']),
       statement(['cloudformation:DescribeStacks'], [arn('cloudformation', 'stack/Deployer*/*')]),
       statement(['s3:ListBucket', 's3:GetObject', 's3:GetBucketLocation'], [...bucketArns(sitesBucket), ...bucketArns(buildsBucket)]),
-      statement(['cloudfront-keyvaluestore:DescribeKeyValueStore', 'cloudfront-keyvaluestore:GetKey', 'cloudfront-keyvaluestore:ListKeys'], [kvsArn]),
+      statement(
+        ['cloudfront-keyvaluestore:DescribeKeyValueStore', 'cloudfront-keyvaluestore:GetKey', 'cloudfront-keyvaluestore:ListKeys'],
+        [kvsArn],
+      ),
       statement(['codebuild:ListBuildsForProject', 'codebuild:BatchGetBuilds'], [arn('codebuild', 'project/*')]),
-      statement(['logs:GetLogEvents', 'logs:FilterLogEvents', 'logs:DescribeLogStreams'], [arn('logs', 'log-group:Deployer*'), arn('logs', 'log-group:Deployer*:*')]),
+      statement(
+        ['logs:GetLogEvents', 'logs:FilterLogEvents', 'logs:DescribeLogStreams'],
+        [arn('logs', 'log-group:Deployer*'), arn('logs', 'log-group:Deployer*:*')],
+      ),
       statement(['ssm:GetParametersByPath', 'ssm:GetParameter', 'ssm:GetParameters'], [arn('ssm', 'parameter/deployer/*')]),
       statement(['acm:DescribeCertificate', 'acm:ListCertificates'], ['*']),
       statement(['route53:ListHostedZones', 'route53:GetChange', 'route53:ListResourceRecordSets'], ['*']),
@@ -110,7 +121,12 @@ export class DashboardStack extends cdk.Stack {
 
     // ---- Worker: the only function that changes things ----
     workerRole.addToPolicy(statement(['s3:PutObject', 's3:GetObject', 's3:ListBucket'], [jobs.bucketArn, jobs.arnForObjects('*')]));
-    workerRole.addToPolicy(statement(['s3:PutObject', 's3:DeleteObject'], [`arn:${cdk.Aws.PARTITION}:s3:::${sitesBucket}/*`, `arn:${cdk.Aws.PARTITION}:s3:::${buildsBucket}/*`]));
+    workerRole.addToPolicy(
+      statement(
+        ['s3:PutObject', 's3:DeleteObject'],
+        [`arn:${cdk.Aws.PARTITION}:s3:::${sitesBucket}/*`, `arn:${cdk.Aws.PARTITION}:s3:::${buildsBucket}/*`],
+      ),
+    );
     workerRole.addToPolicy(
       statement(['cloudfront-keyvaluestore:PutKey', 'cloudfront-keyvaluestore:DeleteKey', 'cloudfront-keyvaluestore:UpdateKeys'], [kvsArn]),
     );
@@ -118,17 +134,38 @@ export class DashboardStack extends cdk.Stack {
     // Project and domain stacks only: the main stack (which owns the IAM roles) is out of reach.
     workerRole.addToPolicy(
       statement(
-        ['cloudformation:CreateStack', 'cloudformation:UpdateStack', 'cloudformation:DeleteStack', 'cloudformation:DescribeStackEvents', 'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate', 'cloudformation:TagResource', 'cloudformation:UntagResource'],
-        [cdk.Fn.sub('arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${Main}-site-*/*', { Main: mainStack }), cdk.Fn.sub('arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${Main}-domain-*/*', { Main: mainStack })],
+        [
+          'cloudformation:CreateStack',
+          'cloudformation:UpdateStack',
+          'cloudformation:DeleteStack',
+          'cloudformation:DescribeStackEvents',
+          'cloudformation:DescribeStackResources',
+          'cloudformation:GetTemplate',
+          'cloudformation:TagResource',
+          'cloudformation:UntagResource',
+        ],
+        [
+          cdk.Fn.sub('arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${Main}-site-*/*', { Main: mainStack }),
+          cdk.Fn.sub('arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${Main}-domain-*/*', { Main: mainStack }),
+        ],
       ),
     );
     // What those stacks create and the CLI manages.
     workerRole.addToPolicy(
       statement(
         [
-          'cloudfront:CreateDistribution', 'cloudfront:CreateDistributionWithTags', 'cloudfront:UpdateDistribution', 'cloudfront:DeleteDistribution',
-          'cloudfront:GetDistributionConfig', 'cloudfront:TagResource', 'cloudfront:UntagResource', 'cloudfront:ListTagsForResource',
-          'cloudfront:GetOriginAccessControl', 'cloudfront:GetFunction', 'cloudfront:DescribeFunction', 'cloudfront:DescribeKeyValueStore',
+          'cloudfront:CreateDistribution',
+          'cloudfront:CreateDistributionWithTags',
+          'cloudfront:UpdateDistribution',
+          'cloudfront:DeleteDistribution',
+          'cloudfront:GetDistributionConfig',
+          'cloudfront:TagResource',
+          'cloudfront:UntagResource',
+          'cloudfront:ListTagsForResource',
+          'cloudfront:GetOriginAccessControl',
+          'cloudfront:GetFunction',
+          'cloudfront:DescribeFunction',
+          'cloudfront:DescribeKeyValueStore',
         ],
         ['*'],
       ),
@@ -136,12 +173,23 @@ export class DashboardStack extends cdk.Stack {
     workerRole.addToPolicy(statement(['acm:RequestCertificate', 'acm:DeleteCertificate', 'acm:AddTagsToCertificate'], ['*']));
     workerRole.addToPolicy(statement(['route53:ChangeResourceRecordSets'], ['arn:aws:route53:::hostedzone/*']));
     workerRole.addToPolicy(
-      statement(['secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue', 'secretsmanager:DescribeSecret'], [webhookSecretArn, githubTokenSecretArn]),
+      statement(
+        ['secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue', 'secretsmanager:DescribeSecret'],
+        [webhookSecretArn, githubTokenSecretArn],
+      ),
     );
     workerRole.addToPolicy(
-      statement(['ssm:PutParameter', 'ssm:DeleteParameter', 'ssm:DeleteParameters', 'ssm:AddTagsToResource'], [arn('ssm', 'parameter/deployer/*')]),
+      statement(
+        ['ssm:PutParameter', 'ssm:DeleteParameter', 'ssm:DeleteParameters', 'ssm:AddTagsToResource'],
+        [arn('ssm', 'parameter/deployer/*')],
+      ),
     );
-    workerRole.addToPolicy(statement(['lambda:InvokeFunction'], [cdk.Fn.sub('arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:${Engine}', { Engine: engineFunction })]));
+    workerRole.addToPolicy(
+      statement(
+        ['lambda:InvokeFunction'],
+        [cdk.Fn.sub('arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:${Engine}', { Engine: engineFunction })],
+      ),
+    );
     workerRole.addToPolicy(
       new iam.PolicyStatement({
         actions: ['logs:CreateLogStream', 'logs:PutLogEvents'],
@@ -150,7 +198,15 @@ export class DashboardStack extends cdk.Stack {
     );
 
     const code = (key: string) => ({ s3Bucket: codeBucket, s3Key: key });
-    const make = (name: string, suffix: string, handler: string, role: iam.Role, memory: number, timeout: number, env: Record<string, string>) => {
+    const make = (
+      name: string,
+      suffix: string,
+      handler: string,
+      role: iam.Role,
+      memory: number,
+      timeout: number,
+      env: Record<string, string>,
+    ) => {
       const fn = new lambda.CfnFunction(this, name, {
         functionName: cdk.Fn.sub('${AWS::StackName}-' + suffix),
         runtime: 'nodejs22.x',

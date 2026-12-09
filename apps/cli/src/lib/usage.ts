@@ -17,7 +17,9 @@ async function fetchMetrics(client: CloudWatchClient, queries: MetricDataQuery[]
   for (let i = 0; i < queries.length; i += 400) {
     let token: string | undefined;
     do {
-      const res = await client.send(new GetMetricDataCommand({ MetricDataQueries: queries.slice(i, i + 400), StartTime: start, EndTime: end, NextToken: token }));
+      const res = await client.send(
+        new GetMetricDataCommand({ MetricDataQueries: queries.slice(i, i + 400), StartTime: start, EndTime: end, NextToken: token }),
+      );
       for (const r of res.MetricDataResults ?? []) out.set(r.Id!, [...(out.get(r.Id!) ?? []), ...(r.Values ?? [])]);
       token = res.NextToken;
     } while (token);
@@ -26,14 +28,25 @@ async function fetchMetrics(client: CloudWatchClient, queries: MetricDataQuery[]
 }
 
 /** Requests and bytes served by these distributions between `start` and now. */
-export async function cloudfrontTraffic(distributionIds: string[], start: Date, end: Date): Promise<{ requests: number; bytesOut: number }> {
+export async function cloudfrontTraffic(
+  distributionIds: string[],
+  start: Date,
+  end: Date,
+): Promise<{ requests: number; bytesOut: number }> {
   if (distributionIds.length === 0) return { requests: 0, bytesOut: 0 };
   const queries: MetricDataQuery[] = distributionIds.flatMap((id, i) =>
     (['Requests', 'BytesDownloaded'] as const).map((metric) => ({
       Id: `${metric === 'Requests' ? 'r' : 'b'}${i}`,
       ReturnData: true,
       MetricStat: {
-        Metric: { Namespace: 'AWS/CloudFront', MetricName: metric, Dimensions: [{ Name: 'DistributionId', Value: id }, { Name: 'Region', Value: 'Global' }] },
+        Metric: {
+          Namespace: 'AWS/CloudFront',
+          MetricName: metric,
+          Dimensions: [
+            { Name: 'DistributionId', Value: id },
+            { Name: 'Region', Value: 'Global' },
+          ],
+        },
         Period: DAY,
         Stat: 'Sum',
       },
@@ -58,7 +71,14 @@ export async function bucketBytes(buckets: string[]): Promise<number> {
     Id: `s${i}`,
     ReturnData: true,
     MetricStat: {
-      Metric: { Namespace: 'AWS/S3', MetricName: 'BucketSizeBytes', Dimensions: [{ Name: 'BucketName', Value: bucket }, { Name: 'StorageType', Value: 'StandardStorage' }] },
+      Metric: {
+        Namespace: 'AWS/S3',
+        MetricName: 'BucketSizeBytes',
+        Dimensions: [
+          { Name: 'BucketName', Value: bucket },
+          { Name: 'StorageType', Value: 'StandardStorage' },
+        ],
+      },
       Period: DAY,
       Stat: 'Average',
     },

@@ -27,7 +27,12 @@ export async function status(opts: { json?: boolean }, global: GlobalOptions): P
       engine: Boolean(engineKeyOf(stack)),
       webhookUrl: out.webhookUrl,
       last: lastBuild
-        ? { status: lastBuild.buildStatus, project: envOf(lastBuild, 'DEPLOY_PROJECT'), startedAt: lastBuild.startTime, took: duration(lastBuild) }
+        ? {
+            status: lastBuild.buildStatus,
+            project: envOf(lastBuild, 'DEPLOY_PROJECT'),
+            startedAt: lastBuild.startTime,
+            took: duration(lastBuild),
+          }
         : undefined,
     },
     githubProjects: projects.filter((p) => p.source).length,
@@ -45,7 +50,7 @@ export async function status(opts: { json?: boolean }, global: GlobalOptions): P
   const rows: [string, string][] = [
     ['Account', `${summary.account} (${summary.identity})`],
     ['Region', summary.region ?? '-'],
-    ['Stack', `${ui.name(summary.stack.name)}  ${colorStatus(summary.stack.status ?? "-")}`],
+    ['Stack', `${ui.name(summary.stack.name)}  ${colorStatus(summary.stack.status ?? '-')}`],
     ['Bucket', summary.bucket],
     ['CloudFront', `${summary.distribution.id}  ${ui.url(summary.distribution.url)}`],
     ['Builds', summary.builds.engine ? `${out.buildProject} (engine installed)` : 'not set up: run `shipzy init`'],
@@ -57,7 +62,10 @@ export async function status(opts: { json?: boolean }, global: GlobalOptions): P
         ? `${colorStatus(summary.builds.last.status ?? '-')}  ${summary.builds.last.project ? ui.name(summary.builds.last.project) : '-'}  ${timeAgo(summary.builds.last.startedAt?.toISOString())}  (${summary.builds.last.took})`
         : 'none yet',
     ],
-    ['Domains', `${summary.domains} custom${summary.previewDomains.length ? `; previews on ${summary.previewDomains.map((d) => `*.${d}`).join(', ')} (${summary.openPreviews} open)` : ''}`],
+    [
+      'Domains',
+      `${summary.domains} custom${summary.previewDomains.length ? `; previews on ${summary.previewDomains.map((d) => `*.${d}`).join(', ')} (${summary.openPreviews} open)` : ''}`,
+    ],
     ['Variables', `${summary.envVars} build-time variable${summary.envVars === 1 ? '' : 's'} across projects`],
     ['Projects', `${summary.projects} (${summary.liveSites} live)`],
     ['Deployments', `${summary.deployments} stored, ${formatBytes(summary.bytes)}`],

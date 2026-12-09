@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "oxc"],
-  "ignorePatterns": ["examples/**", "**/dist/**", "**/.next/**", "apps/cli/assets/**", "apps/dashboard/dist-package/**", "packages/engine/.stage/**"],
+  "ignorePatterns": [
+    "examples/**",
+    "**/dist/**",
+    "**/.next/**",
+    "apps/cli/assets/**",
+    "apps/dashboard/dist-package/**",
+    "packages/engine/.stage/**"
+  ],
   "rules": {
     "no-unused-vars": ["error", { "caughtErrors": "none", "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "react/rules-of-hooks": "error"

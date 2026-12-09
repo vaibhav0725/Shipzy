@@ -29,7 +29,9 @@ export async function list(opts: ListOptions, global: GlobalOptions): Promise<vo
         p.domains.length ? `${p.domains.length} domain${p.domains.length === 1 ? '' : 's'}` : '',
         p.envVars ? `${p.envVars} variable${p.envVars === 1 ? '' : 's'}` : '',
         p.source?.previews ? `previews on${p.previews ? ` (${p.previews} open)` : ''}` : '',
-      ].filter(Boolean).join(', ') || '-',
+      ]
+        .filter(Boolean)
+        .join(', ') || '-',
     ]);
     console.log(table(['PROJECT', 'LIVE ON', 'LIVE DEPLOYMENT', 'DEPLOYED', 'AUTO-DEPLOY FROM', 'VERSIONS', 'SIZE', 'NOTES'], rows));
     console.log(ui.dim('\nDetails: shipzy list -p <project>'));
@@ -52,6 +54,8 @@ export async function list(opts: ListOptions, global: GlobalOptions): Promise<vo
   }
   for (const d of [...manifest.deployments].reverse()) {
     const hosts = liveIds.get(d.id);
-    console.log(`${ui.name(d.id)}  ${ui.dim(d.createdAt)}  ${String(d.files).padStart(4)} files${hosts ? `  ${ui.green(`<- live on ${hosts.join(', ')}`)}` : ''}`);
+    console.log(
+      `${ui.name(d.id)}  ${ui.dim(d.createdAt)}  ${String(d.files).padStart(4)} files${hosts ? `  ${ui.green(`<- live on ${hosts.join(', ')}`)}` : ''}`,
+    );
   }
 }

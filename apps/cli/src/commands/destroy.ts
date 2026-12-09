@@ -1,8 +1,5 @@
 import { spinner, ui, uiErr } from '../lib/ui.js';
-import {
-  DeleteStackCommand,
-  waitUntilStackDeleteComplete,
-} from '@aws-sdk/client-cloudformation';
+import { DeleteStackCommand, waitUntilStackDeleteComplete } from '@aws-sdk/client-cloudformation';
 import { emptyBucket, envParamPrefix, listGithubConnections } from '@shipzy/core';
 import { cloudFormation, errorMessage, findStack, GlobalOptions, readOutputs } from '../lib/aws.js';
 import { confirmByTyping } from '../lib/prompt.js';
@@ -18,10 +15,7 @@ export async function destroy(opts: { yes?: boolean }, global: GlobalOptions): P
     return;
   }
 
-  if (
-    !opts.yes &&
-    !(await confirmByTyping(`This deletes ALL deployed sites and the stack "${global.stackName}".`, global.stackName))
-  ) {
+  if (!opts.yes && !(await confirmByTyping(`This deletes ALL deployed sites and the stack "${global.stackName}".`, global.stackName))) {
     console.log('Aborted.');
     return;
   }
@@ -70,7 +64,9 @@ export async function destroy(opts: { yes?: boolean }, global: GlobalOptions): P
     const removed = await deleteParamsUnder(envParamPrefix(global.stackName));
     if (removed > 0) console.log(`Removed ${removed} environment variable${removed === 1 ? '' : 's'}.`);
   } catch (err) {
-    console.warn(`Could not remove environment variables (${errorMessage(err)}); delete /deployer/${global.stackName}/ in Parameter Store by hand.`);
+    console.warn(
+      `Could not remove environment variables (${errorMessage(err)}); delete /deployer/${global.stackName}/ in Parameter Store by hand.`,
+    );
   }
 
   // CloudFormation cannot delete a bucket that still has objects in it.

@@ -49,8 +49,7 @@ const SECRET_TTL_MS = 5 * 60_000;
 let cached: { value: string; fetchedAt: number } | undefined;
 async function webhookSecret(): Promise<string> {
   if (cached && Date.now() - cached.fetchedAt < SECRET_TTL_MS) return cached.value;
-  const value = (await new SecretsManagerClient({}).send(new GetSecretValueCommand({ SecretId: env('WEBHOOK_SECRET_ARN') })))
-    .SecretString;
+  const value = (await new SecretsManagerClient({}).send(new GetSecretValueCommand({ SecretId: env('WEBHOOK_SECRET_ARN') }))).SecretString;
   if (!value) throw new Error('Webhook secret is empty');
   cached = { value, fetchedAt: Date.now() };
   return value;
@@ -144,7 +143,8 @@ async function pullRequest(payload: PullRequestPayload) {
           Payload: Buffer.from(JSON.stringify({ action: 'preview-remove', project, pr })),
         }),
       );
-      if (res.FunctionError) throw new Error(`Removing the preview of ${project}#${pr} failed: ${Buffer.from(res.Payload ?? []).toString('utf8')}`);
+      if (res.FunctionError)
+        throw new Error(`Removing the preview of ${project}#${pr} failed: ${Buffer.from(res.Payload ?? []).toString('utf8')}`);
       results.push({ project, removed: true });
       continue;
     }

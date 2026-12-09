@@ -62,7 +62,8 @@ function checkNextStatic(dir: string): void {
   for (const root of ['', 'src']) {
     for (const name of ['middleware', 'proxy']) {
       for (const ext of ['ts', 'js', 'mts', 'mjs']) {
-        if (exists(dir, root, `${name}.${ext}`)) problems.push(`${path.join(root, `${name}.${ext}`)} (middleware does not run on a static site)`);
+        if (exists(dir, root, `${name}.${ext}`))
+          problems.push(`${path.join(root, `${name}.${ext}`)} (middleware does not run on a static site)`);
       }
     }
     if (exists(dir, root, 'pages', 'api')) problems.push(`${path.join(root, 'pages', 'api')} (API routes need a server)`);
@@ -121,7 +122,7 @@ export function hintForBuildFailure(output: string): string {
     );
   }
   if (/Image Optimization using the default loader is not compatible with/i.test(output)) {
-    return "\n\nNext.js cannot resize images on a static site. In next.config add:\n  images: { unoptimized: true }";
+    return '\n\nNext.js cannot resize images on a static site. In next.config add:\n  images: { unoptimized: true }';
   }
   if (/output:\s*['"]?export['"]?|Page .* is missing .generateStaticParams|getServerSideProps|API Routes/i.test(output)) {
     return `\n\nThis project uses something a static export cannot do.\n${NEXT_HELP}`;

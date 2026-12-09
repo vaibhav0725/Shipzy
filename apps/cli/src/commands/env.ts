@@ -1,14 +1,6 @@
 import { ui } from '../lib/ui.js';
 import * as fs from 'node:fs';
-import {
-  assertEnvName,
-  assertEnvValue,
-  assertProjectName,
-  EnvScope,
-  envParamPath,
-  readManifest,
-  updateManifest,
-} from '@shipzy/core';
+import { assertEnvName, assertEnvValue, assertProjectName, EnvScope, envParamPath, readManifest, updateManifest } from '@shipzy/core';
 import { getOutputs, GlobalOptions } from '../lib/aws.js';
 import { parseDotenv } from '../lib/dotenv.js';
 import { table } from '../lib/format.js';
@@ -23,7 +15,9 @@ const APPLY_HINT = (project: string) =>
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '');
+  return Buffer.concat(chunks)
+    .toString('utf8')
+    .replace(/\r?\n$/, '');
 }
 
 export interface EnvSetOptions {
@@ -84,7 +78,9 @@ export async function envImport(file: string, opts: EnvSetOptions, global: Globa
     m.env ??= { production: [], preview: [] };
     for (const name of names) if (!m.env[scope].includes(name)) m.env[scope].push(name);
   });
-  console.log(`Imported ${names.length} variable${names.length === 1 ? '' : 's'} for ${scope} builds of ${opts.project}: ${names.join(', ')}`);
+  console.log(
+    `Imported ${names.length} variable${names.length === 1 ? '' : 's'} for ${scope} builds of ${opts.project}: ${names.join(', ')}`,
+  );
   console.log(APPLY_HINT(opts.project));
 }
 
@@ -100,7 +96,8 @@ export async function envList(opts: { project: string; json?: boolean }, global:
     preview: env.preview.includes(name),
   }));
   if (opts.json) return console.log(JSON.stringify(rows, null, 2));
-  if (rows.length === 0) return console.log(`No environment variables for "${opts.project}". Add one with: shipzy env set -p ${opts.project} NAME value`);
+  if (rows.length === 0)
+    return console.log(`No environment variables for "${opts.project}". Add one with: shipzy env set -p ${opts.project} NAME value`);
 
   console.log(
     table(

@@ -47,7 +47,12 @@ beforeEach(() => {
   lambda.on(InvokeCommand).resolves({});
   for (const k of Object.keys(projects)) delete projects[k];
   core.listManifestProjects.mockImplementation(async () => Object.keys(projects));
-  core.readManifest.mockImplementation(async (_bucket: string, name: string) => ({ project: name, deployments: [], live: {}, ...projects[name] }));
+  core.readManifest.mockImplementation(async (_bucket: string, name: string) => ({
+    project: name,
+    deployments: [],
+    live: {},
+    ...projects[name],
+  }));
   core.readPreviewBases.mockResolvedValue(['preview.example.com']);
   core.startBuild.mockImplementation(async (_p: string, req: { project: string }) => `build:${req.project}`);
 });
@@ -109,7 +114,11 @@ describe('push', () => {
     const res = await webhook(event('push', push()));
 
     expect(res.statusCode).toBe(202);
-    expect(parse(res).started.map((s: { project: string }) => s.project).sort()).toEqual(['app', 'docs']);
+    expect(
+      parse(res)
+        .started.map((s: { project: string }) => s.project)
+        .sort(),
+    ).toEqual(['app', 'docs']);
     const app = core.startBuild.mock.calls.find((c) => c[1].project === 'app')![1];
     expect(app).toMatchObject({
       hosts: ['app.example.com'],
@@ -160,7 +169,10 @@ describe('pull requests', () => {
     expect(core.startBuild.mock.calls[0]![1]).toMatchObject({ preview: { pr: 7 }, source: { sha: 'def456' } });
   });
 
-  it.each([['a fork', 'someone/app'], ['a deleted fork', null]])('never builds a pull request from %s', async (_label, head) => {
+  it.each([
+    ['a fork', 'someone/app'],
+    ['a deleted fork', null],
+  ])('never builds a pull request from %s', async (_label, head) => {
     const res = await webhook(event('pull_request', pr('opened', head)));
     expect(parse(res).ignored).toMatch(/forks/);
     expect(core.startBuild).not.toHaveBeenCalled();

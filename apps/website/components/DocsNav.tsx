@@ -80,10 +80,19 @@ function DocsSearch() {
           setOpen(true);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(results.length - 1, i + 1)); }
-          if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive((i) => Math.min(results.length - 1, i + 1));
+          }
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive((i) => Math.max(0, i - 1));
+          }
           if (e.key === 'Enter') go(results[active]);
-          if (e.key === 'Escape') { setOpen(false); input.current?.blur(); }
+          if (e.key === 'Escape') {
+            setOpen(false);
+            input.current?.blur();
+          }
         }}
       />
       <kbd>/</kbd>
@@ -93,7 +102,16 @@ function DocsSearch() {
             <div className="none">{index ? `Nothing matches "${query}".` : 'Loading…'}</div>
           ) : (
             results.map((r, i) => (
-              <Link key={r.href} href={r.href} className={i === active ? 'on' : undefined} onMouseEnter={() => setActive(i)} onClick={() => { setOpen(false); setQuery(''); }}>
+              <Link
+                key={r.href}
+                href={r.href}
+                className={i === active ? 'on' : undefined}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => {
+                  setOpen(false);
+                  setQuery('');
+                }}
+              >
                 {r.heading ?? r.title}
                 <small>{r.heading ? `${r.section} › ${r.title}` : r.section}</small>
               </Link>
@@ -113,11 +131,13 @@ export function Sidebar({ docs }: { docs: DocMeta[] }) {
       {SECTIONS.map((section) => (
         <div className="group" key={section}>
           <span className="label faint">{section}</span>
-          {docs.filter((d) => d.section === section).map((d) => (
-            <Link key={d.slug} href={`/docs/${d.slug}`} aria-current={path === `/docs/${d.slug}` ? 'page' : undefined}>
-              {d.title}
-            </Link>
-          ))}
+          {docs
+            .filter((d) => d.section === section)
+            .map((d) => (
+              <Link key={d.slug} href={`/docs/${d.slug}`} aria-current={path === `/docs/${d.slug}` ? 'page' : undefined}>
+                {d.title}
+              </Link>
+            ))}
         </div>
       ))}
     </nav>
@@ -129,13 +149,19 @@ export function MobileNav({ docs }: { docs: DocMeta[] }) {
   const router = useRouter();
   return (
     <div className="docs-mobile">
-      <label htmlFor="docs-select" style={{ position: 'absolute', left: -9999 }}>Documentation page</label>
+      <label htmlFor="docs-select" style={{ position: 'absolute', left: -9999 }}>
+        Documentation page
+      </label>
       <select id="docs-select" value={path} onChange={(e) => router.push(e.target.value)}>
         {SECTIONS.map((section) => (
           <optgroup key={section} label={section}>
-            {docs.filter((d) => d.section === section).map((d) => (
-              <option key={d.slug} value={`/docs/${d.slug}`}>{d.title}</option>
-            ))}
+            {docs
+              .filter((d) => d.section === section)
+              .map((d) => (
+                <option key={d.slug} value={`/docs/${d.slug}`}>
+                  {d.title}
+                </option>
+              ))}
           </optgroup>
         ))}
       </select>

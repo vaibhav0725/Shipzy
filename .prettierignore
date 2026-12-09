@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+out/
+cdk.out/
+apps/cli/assets/
+apps/dashboard/dist-package/
+packages/engine/.stage/
+packages/stack/test/templates/
+package-lock.json
+examples/
+*.md
+packages/stack/edge/

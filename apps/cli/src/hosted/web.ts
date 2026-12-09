@@ -108,7 +108,12 @@ export async function handler(event: UrlEvent): Promise<UrlResult> {
     if (!process.env.SHIPZY_OAUTH_CLIENT_ID && Date.now() - lastSecretRead > 10_000) await loadSecret();
   } catch (err) {
     console.error('start-up failed', err);
-    return { statusCode: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, body: 'The dashboard is starting or misconfigured. Check the function logs.', isBase64Encoded: false };
+    return {
+      statusCode: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+      body: 'The dashboard is starting or misconfigured. Check the function logs.',
+      isBase64Encoded: false,
+    };
   }
 
   const headers: Record<string, string> = { ...event.headers };
@@ -118,7 +123,13 @@ export async function handler(event: UrlEvent): Promise<UrlResult> {
 
   return new Promise<UrlResult>((resolve) => {
     const req = http.request(
-      { host: '127.0.0.1', port: PORT, method: event.requestContext.http.method, path: event.rawPath + (event.rawQueryString ? `?${event.rawQueryString}` : ''), headers },
+      {
+        host: '127.0.0.1',
+        port: PORT,
+        method: event.requestContext.http.method,
+        path: event.rawPath + (event.rawQueryString ? `?${event.rawQueryString}` : ''),
+        headers,
+      },
       (res) => {
         const chunks: Buffer[] = [];
         res.on('data', (c: Buffer) => chunks.push(c));
@@ -134,13 +145,20 @@ export async function handler(event: UrlEvent): Promise<UrlResult> {
           delete out['transfer-encoding'];
           delete out.connection;
           const text = TEXT.test(out['content-type'] ?? '');
-          resolve({ statusCode: res.statusCode ?? 502, headers: out, cookies, body: buf.toString(text ? 'utf8' : 'base64'), isBase64Encoded: !text });
+          resolve({
+            statusCode: res.statusCode ?? 502,
+            headers: out,
+            cookies,
+            body: buf.toString(text ? 'utf8' : 'base64'),
+            isBase64Encoded: !text,
+          });
         });
       },
     );
-    req.on('error', (err) => resolve({ statusCode: 502, headers: { 'content-type': 'text/plain' }, body: `Bad gateway: ${err.message}`, isBase64Encoded: false }));
+    req.on('error', (err) =>
+      resolve({ statusCode: 502, headers: { 'content-type': 'text/plain' }, body: `Bad gateway: ${err.message}`, isBase64Encoded: false }),
+    );
     if (body) req.write(body);
     req.end();
   });
 }
-

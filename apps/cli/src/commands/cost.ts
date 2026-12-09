@@ -56,7 +56,10 @@ export async function cost(opts: { json?: boolean }, global: GlobalOptions): Pro
           monthToDate: { gross: sum(sofar, 'gross'), net: sum(sofar, 'net') },
           projectedMonth: { gross: sum(forecast, 'gross'), net: sum(forecast, 'net') },
           addresses: perAddress,
-          spendingAlert: paramsOf(stack)['BudgetEmail'] && Number(paramsOf(stack)['BudgetLimit'] ?? 0) > 0 ? { limit: Number(paramsOf(stack)['BudgetLimit']), email: paramsOf(stack)['BudgetEmail'] } : null,
+          spendingAlert:
+            paramsOf(stack)['BudgetEmail'] && Number(paramsOf(stack)['BudgetLimit'] ?? 0) > 0
+              ? { limit: Number(paramsOf(stack)['BudgetLimit']), email: paramsOf(stack)['BudgetEmail'] }
+              : null,
           note: 'Estimate from CloudWatch metrics and list prices; free allowances are shared by the whole AWS account.',
         },
         null,
@@ -75,7 +78,9 @@ export async function cost(opts: { json?: boolean }, global: GlobalOptions): Pro
   );
   console.log('');
   console.log(`${ui.dim('Estimated so far'.padEnd(18))}${ui.bold(usd(sum(sofar, 'net')))}`);
-  console.log(`${ui.dim('Estimated month'.padEnd(18))}${ui.bold(usd(sum(forecast, 'net')))}${ui.dim('   if the rest of the month looks like this one')}`);
+  console.log(
+    `${ui.dim('Estimated month'.padEnd(18))}${ui.bold(usd(sum(forecast, 'net')))}${ui.dim('   if the rest of the month looks like this one')}`,
+  );
   if (sum(sofar, 'gross') - sum(sofar, 'net') > 0.005) {
     console.log(ui.dim(`${''.padEnd(18)}${usd(sum(sofar, 'gross') - sum(sofar, 'net'))} so far is covered by the free allowances`));
   }
@@ -83,7 +88,12 @@ export async function cost(opts: { json?: boolean }, global: GlobalOptions): Pro
   const busy = perAddress.filter((a) => a.requests > 0).sort((a, b) => b.bytesOut - a.bytesOut);
   if (busy.length > 1) {
     console.log('');
-    console.log(table(['Traffic by address', 'Requests', 'Sent'], busy.map((a) => [a.label, a.requests.toLocaleString('en-US'), formatBytes(a.bytesOut)])));
+    console.log(
+      table(
+        ['Traffic by address', 'Requests', 'Sent'],
+        busy.map((a) => [a.label, a.requests.toLocaleString('en-US'), formatBytes(a.bytesOut)]),
+      ),
+    );
   }
   const alertLimit = Number(paramsOf(stack)['BudgetLimit'] ?? 0);
   console.log('');
@@ -94,6 +104,8 @@ export async function cost(opts: { json?: boolean }, global: GlobalOptions): Pro
   );
   console.log('');
   console.log(ui.dim('An estimate from CloudWatch metrics and AWS list prices (US/Europe rates). CloudFront reports with a delay of'));
-  console.log(ui.dim('a few minutes, the free allowances are shared by your whole AWS account, and Route 53 zones ($0.50 each) are not counted.'));
+  console.log(
+    ui.dim('a few minutes, the free allowances are shared by your whole AWS account, and Route 53 zones ($0.50 each) are not counted.'),
+  );
   console.log(ui.dim('Your AWS Billing page is the exact figure.'));
 }

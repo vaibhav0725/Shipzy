@@ -11,7 +11,9 @@ export default function Footer() {
             <Logo />
             {site.name}
           </Link>
-          <p style={{ maxWidth: 280 }}>Deploy React and Next.js sites to your own AWS account. Open source, and nothing runs on our servers.</p>
+          <p style={{ maxWidth: 280 }}>
+            Deploy React and Next.js sites to your own AWS account. Open source, and nothing runs on our servers.
+          </p>
         </div>
         <div>
           <h4>Product</h4>
@@ -36,7 +38,10 @@ export default function Footer() {
           <span style={{ display: 'block', padding: '3px 0' }}>License: {site.license}</span>
         </div>
         <div className="fine">
-          <span>© {new Date().getFullYear()} shipzy. AWS, Amazon S3, CloudFront and Route 53 are trademarks of Amazon.com, Inc.; shipzy is not affiliated with Amazon or Vercel.</span>
+          <span>
+            © {new Date().getFullYear()} shipzy. AWS, Amazon S3, CloudFront and Route 53 are trademarks of Amazon.com, Inc.; shipzy is not
+            affiliated with Amazon or Vercel.
+          </span>
           <span>Early preview</span>
         </div>
       </div>

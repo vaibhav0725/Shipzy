@@ -16,15 +16,7 @@ import { s3 } from '@shipzy/core';
 import { assetPath as asset } from '../lib/assets.js';
 import { paramsOf, waitOrExplain } from '../lib/cfn.js';
 import { ask } from '../lib/prompt.js';
-import {
-  cloudFormation,
-  engineKeyOf,
-  errorMessage,
-  findStack,
-  GlobalOptions,
-  readOutputs,
-  whoAmI,
-} from '../lib/aws.js';
+import { cloudFormation, engineKeyOf, errorMessage, findStack, GlobalOptions, readOutputs, whoAmI } from '../lib/aws.js';
 
 const MAX_WAIT_SECONDS = 1800;
 const BUILD_SCRIPT_KEY = 'scripts/build.sh';
@@ -56,7 +48,8 @@ async function wantedBudget(opts: InitOptions, existing: Stack | undefined): Pro
   if (raw === undefined) return undefined;
   if (/^(off|none|0)$/i.test(raw)) return { limit: 0, email: keptEmail ?? '' };
   const limit = Number(raw.replace(/^\$/, ''));
-  if (!Number.isFinite(limit) || limit <= 0 || limit > 1_000_000) throw new Error(`"${raw}" is not an amount in USD (for example: --budget 25).`);
+  if (!Number.isFinite(limit) || limit <= 0 || limit > 1_000_000)
+    throw new Error(`"${raw}" is not an amount in USD (for example: --budget 25).`);
   let email = opts.budgetEmail?.trim() || keptEmail || '';
   if (!email && process.stdin.isTTY) email = await ask('Email for the alert: ');
   if (!EMAIL.test(email)) throw new Error('A spending alert needs an email address: --budget-email you@example.com');
@@ -80,7 +73,7 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
   const engineKey = `engine/${createHash('sha256').update(engineZip).digest('hex').slice(0, 16)}.zip`;
 
   console.log(
-    'This stack creates three IAM roles (build, engine, webhook). Each is limited to this stack\'s own\n' +
+    "This stack creates three IAM roles (build, engine, webhook). Each is limited to this stack's own\n" +
       'buckets, routing table, build project and secrets.',
   );
 
@@ -102,9 +95,10 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
 
   // 2. Upload the engine code, named by content hash so unchanged code is never re-uploaded.
   const client = s3();
-  const exists = await client
-    .send(new HeadObjectCommand({ Bucket: out.buildsBucket, Key: engineKey }))
-    .then(() => true, () => false);
+  const exists = await client.send(new HeadObjectCommand({ Bucket: out.buildsBucket, Key: engineKey })).then(
+    () => true,
+    () => false,
+  );
   if (!exists) {
     console.log(ui.step(`Uploading engine code (${(engineZip.length / 1048576).toFixed(1)} MB)...`));
     await client.send(new PutObjectCommand({ Bucket: out.buildsBucket, Key: engineKey, Body: engineZip }));
@@ -112,9 +106,7 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
 
   // The build script has a fixed key (CodeBuild fetches it by name), so compare content to skip no-op uploads.
   const scriptSha = createHash('sha256').update(buildScript).digest('hex');
-  const stored = await client
-    .send(new HeadObjectCommand({ Bucket: out.buildsBucket, Key: BUILD_SCRIPT_KEY }))
-    .catch(() => undefined);
+  const stored = await client.send(new HeadObjectCommand({ Bucket: out.buildsBucket, Key: BUILD_SCRIPT_KEY })).catch(() => undefined);
   if (stored?.Metadata?.['sha256'] !== scriptSha) {
     console.log(ui.step('Updating the build script...'));
     await client.send(
@@ -162,7 +154,10 @@ async function applyStack(stackName: string, templateBody: string, engineKey: st
   const cfn = cloudFormation();
   const parameters: Parameter[] = [{ ParameterKey: 'EngineKey', ParameterValue: engineKey }];
   if (budget) {
-    parameters.push({ ParameterKey: 'BudgetLimit', ParameterValue: String(budget.limit) }, { ParameterKey: 'BudgetEmail', ParameterValue: budget.email });
+    parameters.push(
+      { ParameterKey: 'BudgetLimit', ParameterValue: String(budget.limit) },
+      { ParameterKey: 'BudgetEmail', ParameterValue: budget.email },
+    );
   } else if (!create) {
     // Keep the alert as it is. A stack made before alerts existed has no such parameter to reuse, so it takes the default.
     const existing = await findStack(stackName);

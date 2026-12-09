@@ -1,7 +1,4 @@
-import {
-  CloudFormationClient,
-  DescribeStacksCommand,
-} from '@aws-sdk/client-cloudformation';
+import { CloudFormationClient, DescribeStacksCommand } from '@aws-sdk/client-cloudformation';
 import { GetCallerIdentityCommand, STSClient } from '@aws-sdk/client-sts';
 
 export interface GlobalOptions {
@@ -33,8 +30,7 @@ const OK_STATUSES = new Set(['CREATE_COMPLETE', 'UPDATE_COMPLETE', 'UPDATE_ROLLB
 // The SDK's default credential chain honours these, so profiles/SSO/env keys all work.
 export function configureEnv(opts: GlobalOptions): void {
   if (opts.profile) process.env.AWS_PROFILE = opts.profile;
-  process.env.AWS_REGION =
-    opts.region ?? process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? 'us-east-1';
+  process.env.AWS_REGION = opts.region ?? process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? 'us-east-1';
 }
 
 let cfn: CloudFormationClient | undefined;
@@ -45,10 +41,7 @@ export async function whoAmI(): Promise<{ account: string; arn: string }> {
     const id = await new STSClient({}).send(new GetCallerIdentityCommand({}));
     return { account: id.Account ?? '', arn: id.Arn ?? '' };
   } catch (err) {
-    throw new Error(
-      `Could not load AWS credentials (${errorMessage(err)}). ` +
-        'Set AWS_PROFILE / use --profile, or run `aws sso login`.',
-    );
+    throw new Error(`Could not load AWS credentials (${errorMessage(err)}). ` + 'Set AWS_PROFILE / use --profile, or run `aws sso login`.');
   }
 }
 

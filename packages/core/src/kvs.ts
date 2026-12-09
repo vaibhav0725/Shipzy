@@ -13,8 +13,7 @@ import {
 let kvsClient: CloudFrontKeyValueStoreClient | undefined;
 // This endpoint occasionally drops a connection, and the SDK has no timeout by default, so a call could hang for
 // minutes. Time out quickly instead: the SDK then retries on a fresh connection.
-const kvs = () =>
-  (kvsClient ??= new CloudFrontKeyValueStoreClient({ requestHandler: { connectionTimeout: 5000, requestTimeout: 10000 } }));
+const kvs = () => (kvsClient ??= new CloudFrontKeyValueStoreClient({ requestHandler: { connectionTimeout: 5000, requestTimeout: 10000 } }));
 
 // Every write must quote the store's current ETag, and any other write in between invalidates it
 // (reported as a ValidationException "Pre-Condition failed"). With concurrent deploys that is
@@ -48,17 +47,13 @@ async function writeWithEtag(
 // so promote and rollback take effect without touching the distribution.
 export async function setRoute(kvsArn: string, host: string, target: string): Promise<void> {
   await writeWithEtag(kvsArn, (client, etag) =>
-    client.send(
-      new PutKeyCommand({ KvsARN: kvsArn, Key: `host:${host.toLowerCase()}`, Value: target, IfMatch: etag }),
-    ),
+    client.send(new PutKeyCommand({ KvsARN: kvsArn, Key: `host:${host.toLowerCase()}`, Value: target, IfMatch: etag })),
   );
 }
 
 export async function getRoute(kvsArn: string, host: string): Promise<string | undefined> {
   try {
-    const res = await kvs().send(
-      new GetKeyCommand({ KvsARN: kvsArn, Key: `host:${host.toLowerCase()}` }),
-    );
+    const res = await kvs().send(new GetKeyCommand({ KvsARN: kvsArn, Key: `host:${host.toLowerCase()}` }));
     return res.Value;
   } catch (err) {
     if ((err as { name?: string }).name === 'ResourceNotFoundException') return undefined;
@@ -107,7 +102,9 @@ export async function setMode(kvsArn: string, target: string, routing: string): 
 /** Forgets a deployment's routing style (when its files are deleted). Safe to repeat. */
 export async function deleteMode(kvsArn: string, target: string): Promise<void> {
   try {
-    await writeWithEtag(kvsArn, (client, etag) => client.send(new DeleteKeyCommand({ KvsARN: kvsArn, Key: modeKey(target), IfMatch: etag })));
+    await writeWithEtag(kvsArn, (client, etag) =>
+      client.send(new DeleteKeyCommand({ KvsARN: kvsArn, Key: modeKey(target), IfMatch: etag })),
+    );
   } catch (err) {
     if ((err as { name?: string }).name !== 'ResourceNotFoundException') throw err;
   }

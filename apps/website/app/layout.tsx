@@ -18,7 +18,12 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: `${site.name}: ${site.tagline}`, description: site.description },
 };
 
-export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f0ea' }, { media: '(prefers-color-scheme: dark)', color: '#100f0e' }] };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f3f0ea' },
+    { media: '(prefers-color-scheme: dark)', color: '#100f0e' },
+  ],
+};
 
 // Applies the saved theme before the first paint (and accepts ?theme=light|dark|system once).
 const themeScript =
@@ -32,7 +37,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
       </head>
       <body>
-        <a className="skip" href="#main">Skip to content</a>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
         <Header />
         <main id="main">{children}</main>
         <Footer />

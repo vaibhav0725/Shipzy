@@ -6,7 +6,15 @@ import { CopyButton } from '@/components/bits';
 type End = { status: 'succeeded' | 'failed' | 'cancelled'; exitCode: number | null };
 
 const lineClass = (l: string) =>
-  l.startsWith('$ ') ? 'cmd' : /^(Error|\[failed)/.test(l) ? 'err' : /^(Live:|Ready|Connected|Deleted|Destroyed|\[succeeded)/.test(l) ? 'ok' : /^(==>|\[Container\])/.test(l) ? 'dim' : undefined;
+  l.startsWith('$ ')
+    ? 'cmd'
+    : /^(Error|\[failed)/.test(l)
+      ? 'err'
+      : /^(Live:|Ready|Connected|Deleted|Destroyed|\[succeeded)/.test(l)
+        ? 'ok'
+        : /^(==>|\[Container\])/.test(l)
+          ? 'dim'
+          : undefined;
 
 /** Follows a job's output live (server-sent events). The server replays everything from the start on connect. */
 export default function JobLog({
@@ -106,7 +114,10 @@ export default function JobLog({
       <div className="term-bar">
         <span className={`dot ${running ? 'pulse' : ''}`} style={{ color: running ? 'var(--warn)' : 'var(--ok)' }} />
         <span className="t">{running ? 'Running' : 'Output'}</span>
-        <span>· job {jobId}{meta ? ` · ${meta}` : ''}</span>
+        <span>
+          · job {jobId}
+          {meta ? ` · ${meta}` : ''}
+        </span>
         <span className="spacer" />
         <button type="button" onClick={() => setFollow((f) => !f)} aria-pressed={follow}>
           {follow ? 'Following' : 'Follow'}
@@ -123,7 +134,12 @@ export default function JobLog({
           if (atEnd && !followRef.current) setFollow(true);
         }}
       >
-        {lines.length === 0 ? <div className="ln"><span className="no" /><span className="tx dim">Waiting for output...</span></div> : null}
+        {lines.length === 0 ? (
+          <div className="ln">
+            <span className="no" />
+            <span className="tx dim">Waiting for output...</span>
+          </div>
+        ) : null}
         {lines.map((l, i) => (
           <div key={i} className="ln">
             <span className="no">{i + 1}</span>

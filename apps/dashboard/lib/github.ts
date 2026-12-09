@@ -59,7 +59,8 @@ export const clientId = () => (process.env.SHIPZY_GITHUB_CLIENT_ID ?? process.en
 /** Remembers the OAuth App's client ID (public, not a secret) so the setup is a one-time step. */
 export function saveClientId(value: unknown): void {
   const id = typeof value === 'string' ? value.trim() : '';
-  if (!CLIENT_ID_RE.test(id)) throw new InputError('That does not look like a client ID (letters and digits, from the OAuth App page on GitHub).');
+  if (!CLIENT_ID_RE.test(id))
+    throw new InputError('That does not look like a client ID (letters and digits, from the OAuth App page on GitHub).');
   fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true, mode: 0o700 });
   let current: Record<string, unknown> = {};
   try {
@@ -116,7 +117,10 @@ export async function startDevice() {
     error_description?: string;
   }>(`${OAUTH}/login/device/code`, { method: 'POST', body: JSON.stringify({ client_id: id, scope: SCOPE }) });
   if (!body?.device_code || !body.user_code || !body.verification_uri) {
-    const why = body?.error === 'device_flow_disabled' ? 'Device flow is not enabled for that OAuth App (tick "Enable Device Flow" in its settings).' : body?.error_description || body?.error || `GitHub answered ${status}.`;
+    const why =
+      body?.error === 'device_flow_disabled'
+        ? 'Device flow is not enabled for that OAuth App (tick "Enable Device Flow" in its settings).'
+        : body?.error_description || body?.error || `GitHub answered ${status}.`;
     throw new InputError(`Could not start the GitHub login: ${why}`);
   }
   // Forget logins that were never finished.
@@ -133,10 +137,7 @@ export async function startDevice() {
 }
 
 export type PollResult =
-  | { status: 'pending'; interval: number }
-  | { status: 'done'; login: string }
-  | { status: 'expired' }
-  | { status: 'denied' };
+  { status: 'pending'; interval: number } | { status: 'done'; login: string } | { status: 'expired' } | { status: 'denied' };
 
 export async function pollDevice(key: string): Promise<PollResult> {
   const device = state.devices.get(key);
@@ -211,7 +212,8 @@ export async function listRepos(): Promise<RepoRow[]> {
       forgetSession();
       throw new InputError('GitHub no longer accepts this login. Connect GitHub again.');
     }
-    if (!Array.isArray(body)) throw new InputError(`GitHub answered ${status}: ${(body as { message?: string } | undefined)?.message ?? 'no repositories'}.`);
+    if (!Array.isArray(body))
+      throw new InputError(`GitHub answered ${status}: ${(body as { message?: string } | undefined)?.message ?? 'no repositories'}.`);
     for (const r of body) {
       if (r.archived) continue;
       rows.push({

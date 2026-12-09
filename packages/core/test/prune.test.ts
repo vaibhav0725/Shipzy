@@ -33,7 +33,11 @@ beforeEach(() => {
 describe('prune', () => {
   it('keeps the newest N production deployments and deletes the rest, records first', async () => {
     const ids = [500, 400, 300, 200, 100].map((m, i) => idAt(m, `00000${i}`));
-    await record('demo', ids.map((id) => deployment(id)), { 'demo.example.com': ids[4]! });
+    await record(
+      'demo',
+      ids.map((id) => deployment(id)),
+      { 'demo.example.com': ids[4]! },
+    );
 
     const result = await prune(SITE, 'demo', { keep: 2, graceMinutes: 60 });
 
@@ -44,7 +48,11 @@ describe('prune', () => {
 
   it('never deletes a deployment that is live, in the manifest or in the routing table', async () => {
     const ids = [500, 400, 300, 200].map((m, i) => idAt(m, `00000${i}`));
-    await record('demo', ids.map((id) => deployment(id)), { 'demo.example.com': ids[0]! });
+    await record(
+      'demo',
+      ids.map((id) => deployment(id)),
+      { 'demo.example.com': ids[0]! },
+    );
     aws.kvs.set('host:other.example.com', `demo/${ids[1]}`);
 
     const result = await prune(SITE, 'demo', { keep: 1, graceMinutes: 60 });
@@ -82,7 +90,10 @@ describe('prune', () => {
 
   it('only reports what it would delete on a dry run', async () => {
     const ids = [300, 200, 100].map((m, i) => idAt(m, `00000${i}`));
-    await record('demo', ids.map((id) => deployment(id)));
+    await record(
+      'demo',
+      ids.map((id) => deployment(id)),
+    );
     const before = aws.keys();
 
     const result = await prune(SITE, 'demo', { keep: 1, graceMinutes: 60, dryRun: true });
@@ -93,7 +104,10 @@ describe('prune', () => {
 
   it('leaves other projects whose names share a prefix untouched', async () => {
     const mine = [idAt(300, 'aaaaa1'), idAt(200, 'aaaaa2')];
-    await record('demo', mine.map((id) => deployment(id)));
+    await record(
+      'demo',
+      mine.map((id) => deployment(id)),
+    );
     aws.put(`demo-2/${idAt(300, 'ddddd1')}/index.html`, '<html>');
 
     await prune(SITE, 'demo', { keep: 1, graceMinutes: 0 });

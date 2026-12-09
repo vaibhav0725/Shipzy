@@ -26,7 +26,7 @@ export class DomainStack extends cdk.Stack {
     });
     const originDomainName = new cdk.CfnParameter(this, 'OriginDomainName', {
       type: 'String',
-      description: 'Regional domain name of the main stack\'s sites bucket',
+      description: "Regional domain name of the main stack's sites bucket",
     });
     const oacId = new cdk.CfnParameter(this, 'OacId', {
       type: 'String',
@@ -34,7 +34,7 @@ export class DomainStack extends cdk.Stack {
     });
     const routerFunctionArn = new cdk.CfnParameter(this, 'RouterFunctionArn', {
       type: 'String',
-      description: 'The main stack\'s router CloudFront Function',
+      description: "The main stack's router CloudFront Function",
     });
 
     const distribution = new cloudfront.CfnDistribution(this, 'Cdn', {

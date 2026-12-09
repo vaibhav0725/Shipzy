@@ -71,7 +71,10 @@ program
 program
   .command('deploy [dir]')
   .description('Build a React app and deploy it (from a folder, or from a GitHub repository with --repo)')
-  .option('--repo <repository>', 'deploy a GitHub repository instead of a folder: owner/name or a github.com address (built in AWS; public repositories need no token)')
+  .option(
+    '--repo <repository>',
+    'deploy a GitHub repository instead of a folder: owner/name or a github.com address (built in AWS; public repositories need no token)',
+  )
   .option('--branch <name>', 'with --repo: the branch to deploy (default: the repository default branch)')
   .option('-p, --project <name>', 'project name (default: from package.json)')
   .option('--host <hostname>', 'host to serve on (default: the CloudFront domain)')

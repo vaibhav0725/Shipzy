@@ -46,7 +46,10 @@ describe('detectProject', () => {
 
   describe('Next.js', () => {
     it.each(['next.config.mjs', 'next.config.ts', 'next.config.js'])('accepts a static export in %s', (config) => {
-      files({ 'package.json': pkg({ next: '16', react: '19' }), [config]: "export default { output: 'export', images: { unoptimized: true } };" });
+      files({
+        'package.json': pkg({ next: '16', react: '19' }),
+        [config]: "export default { output: 'export', images: { unoptimized: true } };",
+      });
       expect(detectProject(dir)).toMatchObject({ framework: 'next-static', outputDirs: ['out'] });
     });
 
@@ -58,7 +61,7 @@ describe('detectProject', () => {
     it('refuses a config whose output: export is commented out', () => {
       files({
         'package.json': pkg({ next: '16', react: '19' }),
-        'next.config.mjs': "export default {\n  // output: 'export',\n  /* output: \"export\" */\n};",
+        'next.config.mjs': 'export default {\n  // output: \'export\',\n  /* output: "export" */\n};',
       });
       expect(() => detectProject(dir)).toThrow(/has no output: 'export'/);
     });

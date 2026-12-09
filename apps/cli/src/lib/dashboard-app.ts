@@ -59,7 +59,10 @@ function restoreModules(dir: string): void {
 
 function runNpm(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { stdio: ['ignore', 'inherit', 'inherit'], shell: process.platform === 'win32' });
+    const child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
+      stdio: ['ignore', 'inherit', 'inherit'],
+      shell: process.platform === 'win32',
+    });
     child.on('error', (err) => reject(new Error(`Could not run npm (${err.message}). Install Node.js with npm, then try again.`)));
     child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`npm exited with code ${code}.`))));
   });
@@ -98,7 +101,9 @@ export async function ensureDashboard(install: boolean): Promise<string> {
   if (found) return found;
 
   if (!install) {
-    const stale = fs.existsSync(installedServer()) ? ` (the installed one is ${installedVersion() ?? 'unknown'}, this CLI is ${version})` : '';
+    const stale = fs.existsSync(installedServer())
+      ? ` (the installed one is ${installedVersion() ?? 'unknown'}, this CLI is ${version})`
+      : '';
     const how = 'shipzy dashboard --install';
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
       throw new Error(`The local dashboard is an optional download and is not installed${stale}. Install it with: ${how}`);

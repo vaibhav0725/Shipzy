@@ -39,8 +39,16 @@ export default function JobPage() {
           <h1>{job?.label ?? 'Job'}</h1>
           <div className="row" style={{ marginTop: '0.625rem', gap: '0.75rem' }}>
             {job ? <StatusBadge status={job.status} /> : null}
-            {took(job) && <span className="mono muted" style={{ fontSize: '0.78rem' }}>took {took(job)}</span>}
-            {job?.project && <Link href={`/projects/${job.project}`} style={{ fontSize: '0.8125rem' }}>Open project →</Link>}
+            {took(job) && (
+              <span className="mono muted" style={{ fontSize: '0.78rem' }}>
+                took {took(job)}
+              </span>
+            )}
+            {job?.project && (
+              <Link href={`/projects/${job.project}`} style={{ fontSize: '0.8125rem' }}>
+                Open project →
+              </Link>
+            )}
           </div>
         </div>
         <div className="row">
@@ -56,20 +64,28 @@ export default function JobPage() {
               Cancel
             </button>
           )}
-          <Link className="btn" href="/activity">All activity</Link>
+          <Link className="btn" href="/activity">
+            All activity
+          </Link>
         </div>
       </div>
       <ErrorNotice message={error ?? cancelError} />
 
       {job && !running && (
         <div className="resultcard">
-          <span className={`ico ${job.status === 'succeeded' ? 'ok' : 'bad'}`}><Icon name={job.status === 'succeeded' ? 'check' : 'x'} /></span>
+          <span className={`ico ${job.status === 'succeeded' ? 'ok' : 'bad'}`}>
+            <Icon name={job.status === 'succeeded' ? 'check' : 'x'} />
+          </span>
           <div className="msg">
             <b>{job.status === 'succeeded' ? 'Finished successfully.' : job.status === 'cancelled' ? 'Cancelled.' : 'Failed.'}</b>
             <div className="muted small">
               {job.status === 'succeeded'
-                ? urls.length > 0 ? 'A new address can take about 30 seconds to start answering everywhere.' : 'The action completed.'
-                : job.status === 'cancelled' ? 'The job stopped. A build that had already started in your AWS account carries on by itself and still deploys when it finishes.' : 'The last lines of the log say why.'}
+                ? urls.length > 0
+                  ? 'A new address can take about 30 seconds to start answering everywhere.'
+                  : 'The action completed.'
+                : job.status === 'cancelled'
+                  ? 'The job stopped. A build that had already started in your AWS account carries on by itself and still deploys when it finishes.'
+                  : 'The last lines of the log say why.'}
             </div>
           </div>
           {job.status === 'succeeded' &&
@@ -84,7 +100,15 @@ export default function JobPage() {
       {running && job.label.includes('(build in AWS)') && (
         <p className="muted small">Cancelling stops watching and the local process; a build already started in AWS keeps running.</p>
       )}
-      {!error && <JobLog jobId={id} running={running} meta={job?.label.split(' ')[0]?.toLowerCase()} onEnd={() => void reload()} onLines={setLines} />}
+      {!error && (
+        <JobLog
+          jobId={id}
+          running={running}
+          meta={job?.label.split(' ')[0]?.toLowerCase()}
+          onEnd={() => void reload()}
+          onLines={setLines}
+        />
+      )}
     </>
   );
 }

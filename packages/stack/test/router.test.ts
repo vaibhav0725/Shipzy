@@ -71,7 +71,9 @@ describe('edge router', () => {
     });
 
     it('redirects a trailing slash away, keeping the query string', async () => {
-      const res = await handler(request('/about/', 'app.example.com', { a: { value: '1' }, b: { value: 'x', multiValue: [{ value: 'x' }, { value: 'y' }] } }));
+      const res = await handler(
+        request('/about/', 'app.example.com', { a: { value: '1' }, b: { value: 'x', multiValue: [{ value: 'x' }, { value: 'y' }] } }),
+      );
       expect(res.statusCode).toBe(308);
       expect(res.headers.location.value).toBe('/about?a=1&b=x&b=y');
     });

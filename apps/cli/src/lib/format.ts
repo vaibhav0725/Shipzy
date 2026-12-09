@@ -30,10 +30,10 @@ export function timeAgo(iso: string | undefined, now = Date.now()): string {
 export function table(headers: string[], rows: string[][]): string {
   const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => visibleLength(r[i] ?? ''))));
   const pad = (cell: string, width: number) => cell + ' '.repeat(Math.max(0, width - visibleLength(cell)));
-  const line = (cells: string[]) => cells.map((c, i) => pad(c, widths[i]!)).join('  ').trimEnd();
-  return [
-    line(headers.map((h) => ui.bold(h))),
-    ui.dim(line(widths.map((w) => '-'.repeat(w)))),
-    ...rows.map(line),
-  ].join('\n');
+  const line = (cells: string[]) =>
+    cells
+      .map((c, i) => pad(c, widths[i]!))
+      .join('  ')
+      .trimEnd();
+  return [line(headers.map((h) => ui.bold(h))), ui.dim(line(widths.map((w) => '-'.repeat(w)))), ...rows.map(line)].join('\n');
 }

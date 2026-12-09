@@ -15,7 +15,9 @@ export default function ProjectCard({ project: p }: { project: ProjectSummary })
   return (
     <Link href={`/projects/${p.name}`} className="pcard">
       <div className="pcard-top">
-        <span className="avatar" aria-hidden="true">{p.name.charAt(0)}</span>
+        <span className="avatar" aria-hidden="true">
+          {p.name.charAt(0)}
+        </span>
         <div className="pcard-title">
           <strong>{p.name}</strong>
           <span className={`pcard-url ${live ? '' : 'off'}`}>{live ? live.host : 'Not live anywhere'}</span>
@@ -32,7 +34,9 @@ export default function ProjectCard({ project: p }: { project: ProjectSummary })
         </div>
         <div>
           <Icon name="clock" />
-          <span>{p.live[0]?.deployedAt || p.lastDeployedAt ? `Deployed ${timeAgo(live?.deployedAt ?? p.lastDeployedAt)}` : 'Never deployed'}</span>
+          <span>
+            {p.live[0]?.deployedAt || p.lastDeployedAt ? `Deployed ${timeAgo(live?.deployedAt ?? p.lastDeployedAt)}` : 'Never deployed'}
+          </span>
         </div>
       </div>
       <div className="pcard-foot">{facts.join(' · ')}</div>

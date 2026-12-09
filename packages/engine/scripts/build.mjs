@@ -38,12 +38,7 @@ await build({
 const mtime = new Date(Date.UTC(2020, 0, 1));
 const entries = { 'index.mjs': fs.readFileSync(path.join(dist, 'index.mjs')) };
 const zipped = zipSync(
-  Object.fromEntries(
-    Object.entries(entries).map(([name, data]) => [
-      name,
-      [data, { mtime, os: 3, attrs: (0o100644 << 16) >>> 0 }],
-    ]),
-  ),
+  Object.fromEntries(Object.entries(entries).map(([name, data]) => [name, [data, { mtime, os: 3, attrs: (0o100644 << 16) >>> 0 }]])),
   { level: 6 },
 );
 

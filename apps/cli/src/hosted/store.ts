@@ -60,7 +60,9 @@ async function getText(k: string): Promise<string | undefined> {
 }
 
 const putText = (k: string, body: string) =>
-  client().send(new PutObjectCommand({ Bucket: bucket(), Key: k, Body: body, ContentType: 'application/json', ServerSideEncryption: 'AES256' }));
+  client().send(
+    new PutObjectCommand({ Bucket: bucket(), Key: k, Body: body, ContentType: 'application/json', ServerSideEncryption: 'AES256' }),
+  );
 
 export const writeMeta = (info: JobInfo) => putText(key(info.id, 'meta.json'), JSON.stringify(info));
 export const writeLog = (id: string, lines: string[]) => putText(key(id, 'log.json'), JSON.stringify(lines));
@@ -71,7 +73,10 @@ export async function readMeta(id: string): Promise<JobInfo | undefined> {
   return text ? (JSON.parse(text) as JobInfo) : undefined;
 }
 
-export async function readLog(id: string, from: number): Promise<{ lines: string[]; next: number; status: JobStatus; exitCode?: number | null } | undefined> {
+export async function readLog(
+  id: string,
+  from: number,
+): Promise<{ lines: string[]; next: number; status: JobStatus; exitCode?: number | null } | undefined> {
   const meta = await readMeta(id);
   if (!meta) return undefined;
   const text = await getText(key(id, 'log.json'));
@@ -81,7 +86,12 @@ export async function readLog(id: string, from: number): Promise<{ lines: string
 
 export async function listJobs(): Promise<JobInfo[]> {
   const res = await client().send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: 'jobs/', Delimiter: '/' }));
-  const ids = (res.CommonPrefixes ?? []).map((p) => p.Prefix!.slice('jobs/'.length, -1)).filter(isJobId).sort().reverse().slice(0, MAX_LISTED);
+  const ids = (res.CommonPrefixes ?? [])
+    .map((p) => p.Prefix!.slice('jobs/'.length, -1))
+    .filter(isJobId)
+    .sort()
+    .reverse()
+    .slice(0, MAX_LISTED);
   const metas = await Promise.all(ids.map((id) => readMeta(id).catch(() => undefined)));
   return metas.filter((m): m is JobInfo => Boolean(m));
 }
@@ -95,10 +105,23 @@ export async function cancelRequested(id: string): Promise<boolean> {
 export async function startJob(opts: { label: string; project?: string; steps: Step[]; secrets?: string[] }): Promise<JobInfo> {
   const worker = process.env.SHIPZY_WORKER_FUNCTION;
   if (!worker) throw new Error('SHIPZY_WORKER_FUNCTION is not set.');
-  const info: JobInfo = { id: newJobId(), label: opts.label, project: opts.project, status: 'running', startedAt: new Date().toISOString() };
+  const info: JobInfo = {
+    id: newJobId(),
+    label: opts.label,
+    project: opts.project,
+    status: 'running',
+    startedAt: new Date().toISOString(),
+  };
   await writeMeta(info);
   await writeLog(info.id, []);
-  const payload: WorkerPayload = { id: info.id, label: info.label, project: info.project, startedAt: info.startedAt, steps: opts.steps, secrets: opts.secrets ?? [] };
+  const payload: WorkerPayload = {
+    id: info.id,
+    label: info.label,
+    project: info.project,
+    startedAt: info.startedAt,
+    steps: opts.steps,
+    secrets: opts.secrets ?? [],
+  };
   fn ??= new LambdaClient({});
   await fn.send(new InvokeCommand({ FunctionName: worker, InvocationType: 'Event', Payload: Buffer.from(JSON.stringify(payload)) }));
   return info;

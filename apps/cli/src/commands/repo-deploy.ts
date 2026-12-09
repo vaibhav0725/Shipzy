@@ -22,7 +22,12 @@ import type { DeployOptions } from './deploy.js';
 
 /** "owner/name" becomes a project name: lowercase letters, digits and dashes. */
 const projectNameOf = (repo: string): string =>
-  repo.split('/')[1]!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 63);
+  repo
+    .split('/')[1]!
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 63);
 
 /**
  * Deploys a GitHub repository once, from a pasted address, building in the user's AWS account. A public repository
@@ -66,7 +71,11 @@ export async function repoDeploy(input: string, opts: DeployOptions & { branch?:
   } catch (err) {
     throw explainGithubError(err, `${repo.full_name}@${branch}`);
   }
-  console.log(ui.step(`Building ${ui.name(repo.full_name)}@${sha.slice(0, 7)} (${branch}) as ${ui.name(`"${project}"`)}${repo.private ? '' : ' - public repository, no token used'}`));
+  console.log(
+    ui.step(
+      `Building ${ui.name(repo.full_name)}@${sha.slice(0, 7)} (${branch}) as ${ui.name(`"${project}"`)}${repo.private ? '' : ' - public repository, no token used'}`,
+    ),
+  );
 
   const explicit = opts.host ? [opts.host.toLowerCase()] : undefined;
   await ensureProjectSite(out, global, project, explicit);
