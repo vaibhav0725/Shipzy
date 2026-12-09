@@ -38,7 +38,8 @@ function hostedProxy(req: NextRequest) {
   }
 
   // The sign-in routes check for themselves; the built files of the page carry no data.
-  if (path === '/auth/login' || path === '/auth/callback' || path === '/auth/signed-out' || path.startsWith('/_next/static/')) return NextResponse.next();
+  if (path === '/auth/login' || path === '/auth/callback' || path === '/auth/signed-out' || path.startsWith('/_next/static/'))
+    return NextResponse.next();
 
   // Folders of the machine the server runs on, and the local GitHub login, make no sense here.
   if (path.startsWith('/api/fs') || path.startsWith('/api/github/')) return refuse(404, 'Not available in the hosted dashboard.');

@@ -28,8 +28,16 @@ export interface DocMeta {
   section: (typeof SECTIONS)[number];
   order: number;
 }
-export interface TocItem { id: string; text: string; level: 2 | 3 }
-export interface Doc extends DocMeta { html: string; toc: TocItem[]; minutes: number }
+export interface TocItem {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+export interface Doc extends DocMeta {
+  html: string;
+  toc: TocItem[];
+  minutes: number;
+}
 
 const DIR = path.join(process.cwd(), 'content', 'docs');
 
@@ -57,7 +65,13 @@ function parseFile(file: string): { meta: DocMeta; body: string } {
   const section = fields.section as DocMeta['section'];
   if (!SECTIONS.includes(section)) throw new Error(`${file}: unknown section "${fields.section}"`);
   return {
-    meta: { slug: file.replace(/\.md$/, ''), title: fields.title ?? file, description: fields.description ?? '', section, order: Number(fields.order ?? 99) },
+    meta: {
+      slug: file.replace(/\.md$/, ''),
+      title: fields.title ?? file,
+      description: fields.description ?? '',
+      section,
+      order: Number(fields.order ?? 99),
+    },
     body: raw.slice(match[0].length),
   };
 }
@@ -78,7 +92,14 @@ const slugify = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const stripTags = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const stripTags = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
 
 export function getDoc(slug: string): Doc {
   const { meta, body } = parseFile(`${slug}.md`);
@@ -101,16 +122,20 @@ export function getDoc(slug: string): Doc {
   });
 
   // Code blocks get a copy button; tables scroll sideways instead of widening the page.
-  html = html.replace(/<pre>(<code(?: class="hljs language-([a-z0-9]+)")?>[\s\S]*?<\/code>)<\/pre>/g, (_m, code: string, lang?: string) =>
-    `<div class="code"><div class="bar"><span>${lang ?? 'text'}</span><button class="copy" type="button">copy</button></div><pre>${code}</pre></div>`,
+  html = html.replace(
+    /<pre>(<code(?: class="hljs language-([a-z0-9]+)")?>[\s\S]*?<\/code>)<\/pre>/g,
+    (_m, code: string, lang?: string) =>
+      `<div class="code"><div class="bar"><span>${lang ?? 'text'}</span><button class="copy" type="button">copy</button></div><pre>${code}</pre></div>`,
   );
   // A note: an icon beside its text.
   html = html.replace(/<blockquote>([\s\S]*?)<\/blockquote>/g, `<blockquote>${SHIELD}<div>$1</div></blockquote>`);
   html = html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
 
   // ![caption](shot:overview) becomes a screenshot with a light and a dark version.
-  html = html.replace(/<p><img src="shot:([a-z0-9-]+)" alt="([^"]*)"[^>]*><\/p>/g, (_m, name: string, alt: string) =>
-    `<figure class="shot"><a class="light" href="/shots/${name}-light.png" target="_blank" rel="noopener"><img src="/shots/${name}-light.png" alt="${alt}" width="1360" height="860" loading="lazy"></a><a class="dark" href="/shots/${name}-dark.png" target="_blank" rel="noopener"><img src="/shots/${name}-dark.png" alt="${alt}" width="1360" height="860" loading="lazy"></a><figcaption>${alt} <span style="opacity:.7">(click to enlarge)</span></figcaption></figure>`,
+  html = html.replace(
+    /<p><img src="shot:([a-z0-9-]+)" alt="([^"]*)"[^>]*><\/p>/g,
+    (_m, name: string, alt: string) =>
+      `<figure class="shot"><a class="light" href="/shots/${name}-light.png" target="_blank" rel="noopener"><img src="/shots/${name}-light.png" alt="${alt}" width="1360" height="860" loading="lazy"></a><a class="dark" href="/shots/${name}-dark.png" target="_blank" rel="noopener"><img src="/shots/${name}-dark.png" alt="${alt}" width="1360" height="860" loading="lazy"></a><figcaption>${alt} <span style="opacity:.7">(click to enlarge)</span></figcaption></figure>`,
   );
 
   const minutes = Math.max(1, Math.round(body.split(/\s+/).length / 220));

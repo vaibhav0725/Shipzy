@@ -27,8 +27,7 @@ export async function prune(out: SiteRefs, project: string, opts: PruneOptions):
 
   // Never delete anything a host is routed to, even if the manifest doesn't know about it.
   const routed = await listRouteTargets(out.kvsArn);
-  const isProtected = (id: string) =>
-    Object.values(manifest.live).includes(id) || routed.has(routeTarget(project, id));
+  const isProtected = (id: string) => Object.values(manifest.live).includes(id) || routed.has(routeTarget(project, id));
 
   // Pull request previews do not count towards the retention window (a busy PR would push production versions out
   // of it), and a preview deployment that is no longer served has been superseded by the PR's next push.

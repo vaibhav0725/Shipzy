@@ -10,7 +10,17 @@ const config: NextConfig = {
   compress: false,
   // Reading project folders by a path chosen at runtime makes Next's tracer pull in whole folders. Keep our own
   // build outputs (and the CLI package that embeds them) out of the standalone server.
-  outputFileTracingExcludes: { '*': ['**/dist-package/**', '**/.next/cache/**', '**/apps/cli/**', '**/cli/dist/**', '**/cli/assets/**', '**/packages/**', '**/docs/**'] },
+  outputFileTracingExcludes: {
+    '*': [
+      '**/dist-package/**',
+      '**/.next/cache/**',
+      '**/apps/cli/**',
+      '**/cli/dist/**',
+      '**/cli/assets/**',
+      '**/packages/**',
+      '**/docs/**',
+    ],
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   // Do not let `next dev` write an AGENTS.md into the project.

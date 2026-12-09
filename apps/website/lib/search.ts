@@ -15,7 +15,8 @@ export function buildIndex(): SearchEntry[] {
   for (const meta of allDocs()) {
     const doc = getDoc(meta.slug);
     entries.push({ title: doc.title, section: doc.section, href: `/docs/${doc.slug}`, text: doc.description });
-    for (const h of doc.toc) entries.push({ title: doc.title, section: doc.section, href: `/docs/${doc.slug}#${h.id}`, heading: h.text, text: '' });
+    for (const h of doc.toc)
+      entries.push({ title: doc.title, section: doc.section, href: `/docs/${doc.slug}#${h.id}`, heading: h.text, text: '' });
   }
   return entries;
 }

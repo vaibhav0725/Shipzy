@@ -22,6 +22,8 @@ export async function watchBuild(buildId: string, hosts: string[], project: stri
   const finished = await streamLogs(buildId, true);
   if (finished.buildStatus !== 'SUCCEEDED') throw new Error(describeFailure(finished));
 
-  console.log(`\n${ui.ok(ui.bold(ui.green('Live:')))} ${hosts.map((h) => ui.url(`https://${h}`)).join(', ')}  ${ui.dim(`(build took ${duration(finished)})`)}`);
+  console.log(
+    `\n${ui.ok(ui.bold(ui.green('Live:')))} ${hosts.map((h) => ui.url(`https://${h}`)).join(', ')}  ${ui.dim(`(build took ${duration(finished)})`)}`,
+  );
   console.log(ui.dim('(Routing changes propagate to the edge in roughly 30 seconds.)'));
 }

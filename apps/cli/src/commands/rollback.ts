@@ -18,7 +18,9 @@ export async function rollback(opts: RollbackOptions, global: GlobalOptions): Pr
   const owned = (await projectRoutes(out, opts.project)).production;
   const hosts = opts.host ? [opts.host.toLowerCase()] : owned.map((r) => r.host.toLowerCase());
   if (hosts.length === 0) {
-    throw new Error(`"${opts.project}" is not live anywhere, so there is nothing to roll back. Pass --host <hostname> --to <id> to serve a deployment.`);
+    throw new Error(
+      `"${opts.project}" is not live anywhere, so there is nothing to roll back. Pass --host <hostname> --to <id> to serve a deployment.`,
+    );
   }
 
   let target = opts.to;

@@ -50,9 +50,7 @@ export function buildEnvironment(req: BuildRequest): BuildEnvironmentVariable[] 
     .filter((v): v is [string, string] => !!v[1])
     .map(([name, value]): BuildEnvironmentVariable => ({ name, value, type: 'PLAINTEXT' }));
   // CodeBuild resolves PARAMETER_STORE values itself, so the secret never appears in the build's metadata.
-  const fromSsm = (req.env ?? []).map(
-    ({ name, path }): BuildEnvironmentVariable => ({ name, value: path, type: 'PARAMETER_STORE' }),
-  );
+  const fromSsm = (req.env ?? []).map(({ name, path }): BuildEnvironmentVariable => ({ name, value: path, type: 'PARAMETER_STORE' }));
   return [...plain, ...fromSsm];
 }
 

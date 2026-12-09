@@ -28,7 +28,10 @@ const USERNAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 export const dashboardStackName = (main: string) => `${main}-dashboard`;
 
 function parseUsers(raw: string): string[] {
-  const users = raw.split(',').map((u) => u.trim()).filter(Boolean);
+  const users = raw
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean);
   const bad = users.find((u) => !USERNAME.test(u) || u.endsWith('-'));
   if (bad) throw new Error(`"${bad}" is not a GitHub username.`);
   if (users.length === 0) throw new Error('Name at least one GitHub user: --allow your-github-username');
@@ -79,7 +82,13 @@ export async function dashboardHost(opts: HostOptions, global: GlobalOptions): P
 
 async function deploy(opts: HostOptions, global: GlobalOptions): Promise<void> {
   const out = await getOutputs(global.stackName);
-  for (const [name, value] of Object.entries({ buildsBucket: out.buildsBucket, buildProject: out.buildProject, engineFunction: out.engineFunction, webhookSecretArn: out.webhookSecretArn, githubTokenSecretArn: out.githubTokenSecretArn })) {
+  for (const [name, value] of Object.entries({
+    buildsBucket: out.buildsBucket,
+    buildProject: out.buildProject,
+    engineFunction: out.engineFunction,
+    webhookSecretArn: out.webhookSecretArn,
+    githubTokenSecretArn: out.githubTokenSecretArn,
+  })) {
     if (!value) throw new Error(`The stack has no ${name}; run \`shipzy init\` first.`);
   }
   const name = dashboardStackName(global.stackName);
@@ -101,7 +110,10 @@ async function deploy(opts: HostOptions, global: GlobalOptions): Promise<void> {
   }
   const key = `hosted/${createHash('sha256').update(zip).digest('hex').slice(0, 16)}.zip`;
   const client = s3();
-  const there = await client.send(new HeadObjectCommand({ Bucket: out.buildsBucket!, Key: key })).then(() => true, () => false);
+  const there = await client.send(new HeadObjectCommand({ Bucket: out.buildsBucket!, Key: key })).then(
+    () => true,
+    () => false,
+  );
   if (!there) {
     console.log(ui.step(`Uploading the dashboard (${(zip.length / 1048576).toFixed(0)} MB)...`));
     await client.send(new PutObjectCommand({ Bucket: out.buildsBucket!, Key: key, Body: zip }));

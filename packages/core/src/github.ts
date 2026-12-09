@@ -75,13 +75,7 @@ export async function headSha(token: string | undefined, repo: string, branch: s
 const hookConfig = (url: string, secret: string) => ({ url, content_type: 'json', secret, insecure_ssl: '0' });
 
 /** Creates the webhook, or updates it in place if one for this URL already exists. */
-export async function upsertWebhook(
-  token: string,
-  repo: string,
-  url: string,
-  secret: string,
-  events: string[] = ['push'],
-) {
+export async function upsertWebhook(token: string, repo: string, url: string, secret: string, events: string[] = ['push']) {
   const hooks = await request<Hook[]>(token, 'GET', `/repos/${repo}/hooks?per_page=100`);
   const existing = hooks.find((h) => h.config?.url === url);
   if (existing) {
@@ -120,7 +114,9 @@ export function explainGithubError(err: unknown, repo: string): Error {
     if (err.status === 401) return new Error('GitHub rejected the token (expired, revoked or mistyped).');
     if (err.status === 404) return new Error(`Repository "${repo}" was not found, or the token cannot see it.`);
     if (err.status === 403 && /rate limit/i.test(err.message)) {
-      return new Error('GitHub is limiting requests without a token (60 an hour). Wait a while, or connect a token: shipzy github connect.');
+      return new Error(
+        'GitHub is limiting requests without a token (60 an hour). Wait a while, or connect a token: shipzy github connect.',
+      );
     }
     return new Error(`GitHub said ${err.status}: ${err.message}`);
   }
@@ -134,8 +130,7 @@ export interface PullRequest {
   base: { ref: string };
 }
 
-export const getPullRequest = (token: string, repo: string, pr: number) =>
-  request<PullRequest>(token, 'GET', `/repos/${repo}/pulls/${pr}`);
+export const getPullRequest = (token: string, repo: string, pr: number) => request<PullRequest>(token, 'GET', `/repos/${repo}/pulls/${pr}`);
 
 interface Comment {
   id: number;
@@ -173,7 +168,8 @@ export function parseRepoInput(input: string): { repo: string; branch?: string }
   } catch {
     throw new Error(`"${input}" is not a GitHub repository; use owner/name or a github.com address.`);
   }
-  if (!/^(www\.)?github\.com$/i.test(url.hostname)) throw new Error(`"${input}" is not on github.com; only GitHub repositories are supported.`);
+  if (!/^(www\.)?github\.com$/i.test(url.hostname))
+    throw new Error(`"${input}" is not on github.com; only GitHub repositories are supported.`);
   const [owner, name, kind, branch] = url.pathname.split('/').filter(Boolean);
   if (!owner || !name) throw new Error(`"${input}" does not name a repository (expected github.com/owner/name).`);
   const repo = `${owner}/${name.replace(/\.git$/i, '')}`;

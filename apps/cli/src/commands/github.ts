@@ -100,7 +100,7 @@ export async function connect(opts: ConnectOptions, global: GlobalOptions): Prom
         `  Secret:       aws secretsmanager get-secret-value --secret-id ${stack.webhookSecretArn} --query SecretString --output text\n` +
         `  Events:       ${opts.previews ? 'Pushes and Pull requests' : 'Just the push event'}\n` +
         'A token with "Webhooks: read and write" (fine-grained) or admin:repo_hook (classic) lets the CLI do this for you:\n' +
-        '  fix the token\'s permissions, then run `shipzy github rotate-secret`.',
+        "  fix the token's permissions, then run `shipzy github rotate-secret`.",
     );
   }
 
@@ -124,9 +124,13 @@ export async function connect(opts: ConnectOptions, global: GlobalOptions): Prom
   console.log(`Every push to ${branch} now builds and deploys to ${ui.url(host ?? siteHost ?? out.domain)}.`);
   if (opts.previews) {
     console.log(`Every pull request into ${branch} now gets its own preview URL, removed when the pull request closes.`);
-    console.log('The GitHub token needs "Pull requests: Read and write" for the preview comment (fine-grained token) or the repo scope (classic).');
+    console.log(
+      'The GitHub token needs "Pull requests: Read and write" for the preview comment (fine-grained token) or the repo scope (classic).',
+    );
     if ((await readPreviewBases(out.bucket)).length === 0) {
-      console.warn('\nNo preview domain is set up yet, so no preview can be served. Add one with:\n  shipzy domain add "*.preview.<your domain>" --preview');
+      console.warn(
+        '\nNo preview domain is set up yet, so no preview can be served. Add one with:\n  shipzy domain add "*.preview.<your domain>" --preview',
+      );
     }
   }
   console.log(`${ui.dim('Deploy the current head now with:')} ${ui.accent(`shipzy github deploy -p ${opts.project}`)}`);
@@ -170,7 +174,7 @@ export async function githubDeploy(opts: { project: string; detach?: boolean }, 
 export async function disconnect(opts: { project: string }, global: GlobalOptions): Promise<void> {
   assertProjectName(opts.project);
   const out = await getOutputs(global.stackName);
-  const stack = githubStack(out);
+  githubStack(out); // fails early on a stack without GitHub support
   const { source } = await readManifest(out.bucket, opts.project);
   if (!source) throw new Error(`"${opts.project}" is not connected to GitHub.`);
 
@@ -178,7 +182,9 @@ export async function disconnect(opts: { project: string }, global: GlobalOption
   const sharedWith = (await listGithubConnections(out.bucket)).filter(
     (c) => c.project !== opts.project && c.source.repo.toLowerCase() === source.repo.toLowerCase(),
   ).length;
-  console.log(sharedWith > 0 ? `Webhook kept: ${sharedWith} other project(s) deploy from ${source.repo}.` : await removeRepoWebhook(out, source.repo));
+  console.log(
+    sharedWith > 0 ? `Webhook kept: ${sharedWith} other project(s) deploy from ${source.repo}.` : await removeRepoWebhook(out, source.repo),
+  );
 
   await updateManifest(out.bucket, opts.project, (m) => {
     delete m.source;

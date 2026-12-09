@@ -5,7 +5,9 @@ export function Terminal({ title, children }: { title?: string; children: ReactN
   return (
     <div className="terminal" role="img" aria-label="A terminal session">
       <div className="bar">
-        <i /><i /><i />
+        <i />
+        <i />
+        <i />
         {title && <span>{title}</span>}
       </div>
       <pre>{children}</pre>

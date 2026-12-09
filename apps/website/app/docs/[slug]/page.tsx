@@ -45,8 +45,20 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
         </div>
         <div className="prose" style={{ marginTop: '1.75rem' }} dangerouslySetInnerHTML={{ __html: doc.html }} />
         <div className="pager">
-          {prev ? <Link href={`/docs/${prev.slug}`}><small>← Previous</small>{prev.title}</Link> : <span />}
-          {next && <Link className="next" href={`/docs/${next.slug}`}><small>Next →</small>{next.title}</Link>}
+          {prev ? (
+            <Link href={`/docs/${prev.slug}`}>
+              <small>← Previous</small>
+              {prev.title}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <Link className="next" href={`/docs/${next.slug}`}>
+              <small>Next →</small>
+              {next.title}
+            </Link>
+          )}
         </div>
       </article>
       <Toc items={doc.toc} />

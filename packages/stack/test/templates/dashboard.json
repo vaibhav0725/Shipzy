@@ -1,0 +1,1194 @@
+{
+  "Parameters": {
+    "MainStackName": {
+      "Type": "String",
+      "Description": "The main shipzy stack this dashboard manages"
+    },
+    "CodeBucket": {
+      "Type": "String",
+      "Description": "Bucket holding the code package"
+    },
+    "CodeKey": {
+      "Type": "String",
+      "Description": "Key of the code package (uploaded by `shipzy dashboard --deploy`)"
+    },
+    "SitesBucket": {
+      "Type": "String",
+      "Description": "The main stack's sites bucket"
+    },
+    "BuildsBucket": {
+      "Type": "String",
+      "Description": "The main stack's builds bucket"
+    },
+    "KvsArn": {
+      "Type": "String",
+      "Description": "The routing table"
+    },
+    "BuildProject": {
+      "Type": "String",
+      "Description": "The CodeBuild project"
+    },
+    "EngineFunction": {
+      "Type": "String",
+      "Description": "The engine function"
+    },
+    "WebhookSecretArn": {
+      "Type": "String",
+      "Description": "The webhook secret"
+    },
+    "GithubTokenSecretArn": {
+      "Type": "String",
+      "Description": "The stored GitHub token"
+    },
+    "AllowedUsers": {
+      "Type": "String",
+      "Description": "Comma-separated GitHub usernames allowed to sign in"
+    },
+    "PublicHost": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Custom domain the dashboard is reached at, if any"
+    }
+  },
+  "Resources": {
+    "JobsDF1CC2D4": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1
+              },
+              "ExpirationInDays": 14,
+              "Id": "expire-jobs",
+              "Status": "Enabled"
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "JobsPolicy30CCDE58": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "JobsDF1CC2D4"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsDF1CC2D4",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "JobsDF1CC2D4",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "AuthC256A5EC": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Properties": {
+        "GenerateSecretString": {
+          "ExcludePunctuation": true,
+          "GenerateStringKey": "sessionSecret",
+          "PasswordLength": 48,
+          "SecretStringTemplate": "{}"
+        },
+        "Name": {
+          "Fn::Sub": "DeployerDashboardAuth-${AWS::StackName}"
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "WebRoleCD6F4B98": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-web-role"
+        }
+      }
+    },
+    "WebRoleDefaultPolicy74B6FB9F": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:GetCallerIdentity",
+                "cloudformation:ListStacks",
+                "cloudwatch:GetMetricData",
+                "logs:DescribeLogGroups"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "cloudformation:DescribeStacks",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":cloudformation:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":stack/Deployer*/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "s3:ListBucket",
+                "s3:GetObject",
+                "s3:GetBucketLocation"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "SitesBucket"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "SitesBucket"
+                      },
+                      "/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "BuildsBucket"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "BuildsBucket"
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "cloudfront-keyvaluestore:DescribeKeyValueStore",
+                "cloudfront-keyvaluestore:GetKey",
+                "cloudfront-keyvaluestore:ListKeys"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "KvsArn"
+              }
+            },
+            {
+              "Action": [
+                "codebuild:ListBuildsForProject",
+                "codebuild:BatchGetBuilds"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":codebuild:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":project/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:GetLogEvents",
+                "logs:FilterLogEvents",
+                "logs:DescribeLogStreams"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":logs:*:",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":log-group:Deployer*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":logs:*:",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":log-group:Deployer*:*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "ssm:GetParametersByPath",
+                "ssm:GetParameter",
+                "ssm:GetParameters"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/deployer/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "acm:DescribeCertificate",
+                "acm:ListCertificates"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "route53:ListHostedZones",
+                "route53:GetChange",
+                "route53:ListResourceRecordSets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "cloudfront:GetDistribution",
+                "cloudfront:ListDistributions"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "StringLike": {
+                  "kms:ViaService": "ssm.*.amazonaws.com"
+                }
+              },
+              "Effect": "Deny",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "s3:PutObject",
+                "s3:GetObject",
+                "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsDF1CC2D4",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "JobsDF1CC2D4",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "secretsmanager:GetSecretValue",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "AuthC256A5EC"
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*:*"
+              }
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Worker",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WebRoleDefaultPolicy74B6FB9F",
+        "Roles": [
+          {
+            "Ref": "WebRoleCD6F4B98"
+          }
+        ]
+      }
+    },
+    "WorkerRole8DD27D41": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-worker-role"
+        }
+      }
+    },
+    "WorkerRoleDefaultPolicy1750E153": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:GetCallerIdentity",
+                "cloudformation:ListStacks",
+                "cloudwatch:GetMetricData",
+                "logs:DescribeLogGroups"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "cloudformation:DescribeStacks",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":cloudformation:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":stack/Deployer*/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "s3:ListBucket",
+                "s3:GetObject",
+                "s3:GetBucketLocation"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "SitesBucket"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "SitesBucket"
+                      },
+                      "/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "BuildsBucket"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "BuildsBucket"
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "cloudfront-keyvaluestore:DescribeKeyValueStore",
+                "cloudfront-keyvaluestore:GetKey",
+                "cloudfront-keyvaluestore:ListKeys"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "KvsArn"
+              }
+            },
+            {
+              "Action": [
+                "codebuild:ListBuildsForProject",
+                "codebuild:BatchGetBuilds"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":codebuild:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":project/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:GetLogEvents",
+                "logs:FilterLogEvents",
+                "logs:DescribeLogStreams"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":logs:*:",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":log-group:Deployer*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":logs:*:",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":log-group:Deployer*:*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "ssm:GetParametersByPath",
+                "ssm:GetParameter",
+                "ssm:GetParameters"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/deployer/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "acm:DescribeCertificate",
+                "acm:ListCertificates"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "route53:ListHostedZones",
+                "route53:GetChange",
+                "route53:ListResourceRecordSets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "cloudfront:GetDistribution",
+                "cloudfront:ListDistributions"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "StringLike": {
+                  "kms:ViaService": "ssm.*.amazonaws.com"
+                }
+              },
+              "Effect": "Deny",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "s3:PutObject",
+                "s3:GetObject",
+                "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsDF1CC2D4",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "JobsDF1CC2D4",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:PutObject",
+                "s3:DeleteObject"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "SitesBucket"
+                      },
+                      "/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "BuildsBucket"
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "cloudfront-keyvaluestore:PutKey",
+                "cloudfront-keyvaluestore:DeleteKey",
+                "cloudfront-keyvaluestore:UpdateKeys"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "KvsArn"
+              }
+            },
+            {
+              "Action": [
+                "codebuild:StartBuild",
+                "codebuild:StopBuild"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":codebuild:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":project/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "cloudformation:CreateStack",
+                "cloudformation:UpdateStack",
+                "cloudformation:DeleteStack",
+                "cloudformation:DescribeStackEvents",
+                "cloudformation:DescribeStackResources",
+                "cloudformation:GetTemplate",
+                "cloudformation:TagResource",
+                "cloudformation:UntagResource"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Sub": [
+                    "arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${Main}-site-*/*",
+                    {
+                      "Main": {
+                        "Ref": "MainStackName"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Fn::Sub": [
+                    "arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${Main}-domain-*/*",
+                    {
+                      "Main": {
+                        "Ref": "MainStackName"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "cloudfront:CreateDistribution",
+                "cloudfront:CreateDistributionWithTags",
+                "cloudfront:UpdateDistribution",
+                "cloudfront:DeleteDistribution",
+                "cloudfront:GetDistributionConfig",
+                "cloudfront:TagResource",
+                "cloudfront:UntagResource",
+                "cloudfront:ListTagsForResource",
+                "cloudfront:GetOriginAccessControl",
+                "cloudfront:GetFunction",
+                "cloudfront:DescribeFunction",
+                "cloudfront:DescribeKeyValueStore"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "acm:RequestCertificate",
+                "acm:DeleteCertificate",
+                "acm:AddTagsToCertificate"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "route53:ChangeResourceRecordSets",
+              "Effect": "Allow",
+              "Resource": "arn:aws:route53:::hostedzone/*"
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:PutSecretValue",
+                "secretsmanager:DescribeSecret"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Ref": "WebhookSecretArn"
+                },
+                {
+                  "Ref": "GithubTokenSecretArn"
+                }
+              ]
+            },
+            {
+              "Action": [
+                "ssm:PutParameter",
+                "ssm:DeleteParameter",
+                "ssm:DeleteParameters",
+                "ssm:AddTagsToResource"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:*:",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/deployer/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Sub": [
+                  "arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:${Engine}",
+                  {
+                    "Engine": {
+                      "Ref": "EngineFunction"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*:*"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WorkerRoleDefaultPolicy1750E153",
+        "Roles": [
+          {
+            "Ref": "WorkerRole8DD27D41"
+          }
+        ]
+      }
+    },
+    "Worker": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "SHIPZY_HOSTED": "1",
+            "SHIPZY_GLOBALS": {
+              "Fn::Sub": [
+                "{\"stackName\":\"${Main}\"}",
+                {
+                  "Main": {
+                    "Ref": "MainStackName"
+                  }
+                }
+              ]
+            },
+            "SHIPZY_JOBS_BUCKET": {
+              "Ref": "JobsDF1CC2D4"
+            },
+            "SHIPZY_CLI": "/var/task/cli/shipzy.mjs",
+            "HOME": "/tmp"
+          }
+        },
+        "EphemeralStorage": {
+          "Size": 2048
+        },
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-worker"
+        },
+        "Handler": "worker.handler",
+        "MemorySize": 1024,
+        "Role": {
+          "Fn::GetAtt": [
+            "WorkerRole8DD27D41",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 900
+      },
+      "DependsOn": [
+        "WorkerLogsC1193B08"
+      ]
+    },
+    "WorkerLogsC1193B08": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-worker"
+        },
+        "RetentionInDays": 14
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "WorkerNoRetry": {
+      "Type": "AWS::Lambda::EventInvokeConfig",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Worker"
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST"
+      }
+    },
+    "Web": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "SHIPZY_HOSTED": "1",
+            "SHIPZY_GLOBALS": {
+              "Fn::Sub": [
+                "{\"stackName\":\"${Main}\"}",
+                {
+                  "Main": {
+                    "Ref": "MainStackName"
+                  }
+                }
+              ]
+            },
+            "SHIPZY_JOBS_BUCKET": {
+              "Ref": "JobsDF1CC2D4"
+            },
+            "SHIPZY_CLI": "/var/task/cli/shipzy.mjs",
+            "HOME": "/tmp",
+            "SHIPZY_SECRET_ARN": {
+              "Ref": "AuthC256A5EC"
+            },
+            "SHIPZY_ALLOWED_USERS": {
+              "Ref": "AllowedUsers"
+            },
+            "SHIPZY_PUBLIC_HOST": {
+              "Ref": "PublicHost"
+            },
+            "SHIPZY_WORKER_FUNCTION": {
+              "Ref": "Worker"
+            }
+          }
+        },
+        "EphemeralStorage": {
+          "Size": 2048
+        },
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-web"
+        },
+        "Handler": "web.handler",
+        "MemorySize": 1536,
+        "Role": {
+          "Fn::GetAtt": [
+            "WebRoleCD6F4B98",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 60
+      },
+      "DependsOn": [
+        "WebLogs48A7C011"
+      ]
+    },
+    "WebLogs48A7C011": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-web"
+        },
+        "RetentionInDays": 14
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "Url": {
+      "Type": "AWS::Lambda::Url",
+      "Properties": {
+        "AuthType": "NONE",
+        "TargetFunctionArn": {
+          "Fn::GetAtt": [
+            "Web",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "UrlInvoke": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunctionUrl",
+        "FunctionName": {
+          "Ref": "Web"
+        },
+        "FunctionUrlAuthType": "NONE",
+        "Principal": "*"
+      }
+    },
+    "UrlInvokeFunction": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Web"
+        },
+        "InvokedViaFunctionUrl": true,
+        "Principal": "*"
+      }
+    }
+  },
+  "Outputs": {
+    "DashboardUrl": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Url",
+          "FunctionUrl"
+        ]
+      }
+    },
+    "SecretArn": {
+      "Value": {
+        "Ref": "AuthC256A5EC"
+      }
+    },
+    "JobsBucketName": {
+      "Value": {
+        "Ref": "JobsDF1CC2D4"
+      }
+    }
+  }
+}

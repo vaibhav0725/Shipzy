@@ -53,7 +53,18 @@ export const stripAnsi = (text: string) => text.replace(ANSI, '');
 /** Width of text as it appears on screen, ignoring colour codes. */
 export const visibleLength = (text: string) => stripAnsi(text).length;
 
-const GOOD = new Set(['SUCCEEDED', 'ISSUED', 'OK', 'CREATE_COMPLETE', 'UPDATE_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE', 'LIVE', 'READY', 'YES', 'ON']);
+const GOOD = new Set([
+  'SUCCEEDED',
+  'ISSUED',
+  'OK',
+  'CREATE_COMPLETE',
+  'UPDATE_COMPLETE',
+  'UPDATE_ROLLBACK_COMPLETE',
+  'LIVE',
+  'READY',
+  'YES',
+  'ON',
+]);
 const BAD = ['FAILED', 'FAULT', 'TIMED_OUT', 'STOPPED', 'ROLLBACK_COMPLETE', 'WRONG', 'DELETE_FAILED'];
 
 /** Colours a status word: green when healthy, red when broken, yellow while something is in progress. */

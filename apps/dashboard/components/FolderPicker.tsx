@@ -39,7 +39,9 @@ export default function FolderPicker({ start, onPick, onClose }: { start?: strin
         <ErrorNotice message={error} />
         {listing && (
           <>
-            <p className="mono small" style={{ wordBreak: 'break-all' }}>{listing.path}</p>
+            <p className="mono small" style={{ wordBreak: 'break-all' }}>
+              {listing.path}
+            </p>
             <div className="folders" style={{ marginBottom: 12 }}>
               {listing.parent && <button onClick={() => setPath(listing.parent!)}>.. (up)</button>}
               {listing.entries.map((e) => (
@@ -47,7 +49,11 @@ export default function FolderPicker({ start, onPick, onClose }: { start?: strin
                   {e.name} {e.isProject && <span className="badge ok">project</span>}
                 </button>
               ))}
-              {listing.entries.length === 0 && <div className="muted" style={{ padding: 10 }}>No sub-folders.</div>}
+              {listing.entries.length === 0 && (
+                <div className="muted" style={{ padding: 10 }}>
+                  No sub-folders.
+                </div>
+              )}
             </div>
             {listing.project && (
               <p className="small muted">

@@ -7,8 +7,12 @@ export default function NotFound() {
       <h1>This page could not be found</h1>
       <p style={{ margin: '16px auto 0' }}>It may have moved. Try the documentation, or start from the home page.</p>
       <div className="cta" style={{ justifyContent: 'center' }}>
-        <Link className="btn primary" href="/docs/getting-started">Read the docs</Link>
-        <Link className="btn" href="/">Home</Link>
+        <Link className="btn primary" href="/docs/getting-started">
+          Read the docs
+        </Link>
+        <Link className="btn" href="/">
+          Home
+        </Link>
       </div>
     </div>
   );

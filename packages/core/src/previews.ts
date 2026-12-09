@@ -56,8 +56,7 @@ export function previewLabel(project: string, pr: number): string {
   return label;
 }
 
-export const previewHost = (project: string, pr: number, base: string): string =>
-  `${previewLabel(project, pr)}.${base.toLowerCase()}`;
+export const previewHost = (project: string, pr: number, base: string): string => `${previewLabel(project, pr)}.${base.toLowerCase()}`;
 
 /** Is this host served by a preview base domain? (`*.preview.example.com` covers `x.preview.example.com`.) */
 export function isPreviewHost(host: string, bases: string[]): boolean {
@@ -69,7 +68,10 @@ export function isPreviewHost(host: string, bases: string[]): boolean {
  * Routes that serve a project in production, leaving out its pull request previews.
  * Rollback, the live-on column and similar views must not treat a preview as a production host.
  */
-export async function projectRoutes(site: SiteRefs, project: string): Promise<{ production: { host: string; target: string }[]; previews: { host: string; target: string }[] }> {
+export async function projectRoutes(
+  site: SiteRefs,
+  project: string,
+): Promise<{ production: { host: string; target: string }[]; previews: { host: string; target: string }[] }> {
   const [routes, bases] = await Promise.all([listRoutes(site.kvsArn), readPreviewBases(site.bucket)]);
   const owned = routes.filter((r) => r.target.startsWith(`${project}/`));
   return {

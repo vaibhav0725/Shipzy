@@ -2,7 +2,11 @@ import * as path from 'node:path';
 import { assertProjectName, readPackageJson } from '@shipzy/core';
 
 const sanitize = (s: string) =>
-  s.toLowerCase().replace(/^@[^/]+\//, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  s
+    .toLowerCase()
+    .replace(/^@[^/]+\//, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 /** The explicit --project, else a name derived from package.json (or the folder). */
 export function resolveProject(dir: string, explicit?: string): string {

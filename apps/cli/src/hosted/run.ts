@@ -20,7 +20,15 @@ export function cliArgs(): string[] {
 export function cliEnv(extra?: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: '/tmp', NO_COLOR: '1' };
   for (const name of Object.keys(env)) {
-    if (name === 'NODE_ENV' || name === 'PORT' || name === 'HOSTNAME' || name.startsWith('NEXT_') || name.startsWith('SHIPZY_') || name === 'AWS_LAMBDA_RUNTIME_API') delete env[name];
+    if (
+      name === 'NODE_ENV' ||
+      name === 'PORT' ||
+      name === 'HOSTNAME' ||
+      name.startsWith('NEXT_') ||
+      name.startsWith('SHIPZY_') ||
+      name === 'AWS_LAMBDA_RUNTIME_API'
+    )
+      delete env[name];
   }
   delete env.FORCE_COLOR;
   return { ...env, ...extra };

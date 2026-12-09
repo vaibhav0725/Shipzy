@@ -17,7 +17,7 @@ apps/cli/assets/dashboard/
 apps/dashboard/.next/
 apps/dashboard/dist-package/
 apps/dashboard/next-env.d.ts
-apps/dashboard/*.tsbuildinfo
+*.tsbuildinfo
 apps/website/.next/
 apps/website/out/
 apps/website/next-env.d.ts

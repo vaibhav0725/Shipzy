@@ -44,7 +44,10 @@ export const repoInput = (v: unknown): { repo: string; branch?: string } => {
   if (!/^(www\.)?github\.com$/i.test(url.hostname)) throw new InputError('Only GitHub repositories are supported.');
   const [owner, name, kind, ref] = url.pathname.split('/').filter(Boolean);
   if (!owner || !name) throw new InputError('That address does not name a repository (expected github.com/owner/name).');
-  return { repo: repo(`${owner}/${name.replace(/\.git$/i, '')}`), branch: kind === 'tree' && ref ? branch(decodeURIComponent(ref)) : undefined };
+  return {
+    repo: repo(`${owner}/${name.replace(/\.git$/i, '')}`),
+    branch: kind === 'tree' && ref ? branch(decodeURIComponent(ref)) : undefined,
+  };
 };
 
 export const branch = (v: unknown): string => {
@@ -87,13 +90,23 @@ export const pullRequest = (v: unknown): string => {
 // Mirrors packages/core/src/env.ts (the CLI enforces it too; this only gives an answer before a process starts).
 const RESERVED_PREFIXES = ['DEPLOY_', 'SOURCE_', 'AWS_', 'CODEBUILD_'];
 const RESERVED_NAMES = new Set([
-  'INSTALL_COMMAND', 'BUILD_COMMAND', 'SITES_BUCKET', 'BUILDS_BUCKET', 'ENGINE_FUNCTION', 'GITHUB_TOKEN_SECRET',
-  'DEFAULT_HOST', 'PATH', 'HOME', 'SHELL', 'USER',
+  'INSTALL_COMMAND',
+  'BUILD_COMMAND',
+  'SITES_BUCKET',
+  'BUILDS_BUCKET',
+  'ENGINE_FUNCTION',
+  'GITHUB_TOKEN_SECRET',
+  'DEFAULT_HOST',
+  'PATH',
+  'HOME',
+  'SHELL',
+  'USER',
 ]);
 
 export const envName = (v: unknown): string => {
   const s = str(v, 'The variable name');
-  if (!ENV_NAME_RE.test(s)) throw new InputError(`Invalid variable name "${s}": letters, digits and underscores, not starting with a digit.`);
+  if (!ENV_NAME_RE.test(s))
+    throw new InputError(`Invalid variable name "${s}": letters, digits and underscores, not starting with a digit.`);
   if (RESERVED_NAMES.has(s) || RESERVED_PREFIXES.some((p) => s.startsWith(p))) {
     throw new InputError(`"${s}" is reserved for the build system; pick another name.`);
   }

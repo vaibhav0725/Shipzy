@@ -1,9 +1,4 @@
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  ListObjectsV2Command,
-  PutObjectCommand,
-} from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { s3 } from './clients.js';
 import type { ManifestEnv } from './env.js';
 
@@ -133,9 +128,7 @@ export async function listManifestProjects(bucket: string): Promise<string[]> {
   const names: string[] = [];
   let token: string | undefined;
   do {
-    const page = await s3().send(
-      new ListObjectsV2Command({ Bucket: bucket, Prefix: MANIFEST_PREFIX, ContinuationToken: token }),
-    );
+    const page = await s3().send(new ListObjectsV2Command({ Bucket: bucket, Prefix: MANIFEST_PREFIX, ContinuationToken: token }));
     for (const o of page.Contents ?? []) {
       if (o.Key?.endsWith('.json')) names.push(o.Key.slice(MANIFEST_PREFIX.length, -'.json'.length));
     }

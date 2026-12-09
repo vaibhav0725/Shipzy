@@ -119,7 +119,14 @@ export async function promotePreview(event: PreviewPromoteEvent) {
   }
 
   await updateManifest(bucket, event.project, (m) => {
-    m.deployments.push({ id: event.id, createdAt: new Date().toISOString(), files: event.files, preview: pr, framework: event.framework, routing: event.routing });
+    m.deployments.push({
+      id: event.id,
+      createdAt: new Date().toISOString(),
+      files: event.files,
+      preview: pr,
+      framework: event.framework,
+      routing: event.routing,
+    });
     m.previews = { ...m.previews, [String(pr)]: { host, id: event.id, sha, updatedAt: new Date().toISOString() } };
   });
 

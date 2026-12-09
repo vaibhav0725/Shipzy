@@ -135,13 +135,7 @@ function runStep(job: Job, step: Step): Promise<number | null> {
   });
 }
 
-export function startJob(opts: {
-  label: string;
-  project?: string;
-  steps: Step[];
-  secrets?: string[];
-  cleanup?: () => void;
-}): JobInfo {
+export function startJob(opts: { label: string; project?: string; steps: Step[]; secrets?: string[]; cleanup?: () => void }): JobInfo {
   const job: Job = {
     id: randomUUID().slice(0, 8),
     label: opts.label,
@@ -172,7 +166,10 @@ export function startJob(opts: {
     job.endedAt = new Date().toISOString();
     job.cleanup?.();
     clearCache();
-    append(job, job.status === 'succeeded' ? '' : job.status === 'cancelled' ? '[cancelled]' : `[failed${failed === null ? '' : `, exit ${failed}`}]`);
+    append(
+      job,
+      job.status === 'succeeded' ? '' : job.status === 'cancelled' ? '[cancelled]' : `[failed${failed === null ? '' : `, exit ${failed}`}]`,
+    );
     notify(job);
   })();
   return info(job);

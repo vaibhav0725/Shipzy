@@ -13,15 +13,29 @@ export interface RepoRow {
   admin: boolean;
 }
 
-interface SessionInfo { configured: boolean; connected: boolean; login?: string }
-interface DeviceInfo { id: string; userCode: string; verificationUri: string; expiresIn: number; interval: number }
+interface SessionInfo {
+  configured: boolean;
+  connected: boolean;
+  login?: string;
+}
+interface DeviceInfo {
+  id: string;
+  userCode: string;
+  verificationUri: string;
+  expiresIn: number;
+  interval: number;
+}
 type Poll = { status: 'pending'; interval: number } | { status: 'done'; login: string } | { status: 'expired' } | { status: 'denied' };
 
 /**
  * "Connect GitHub": sign in with GitHub's device flow, then pick one of your repositories. `onSession` tells the
  * form whether a login is held by the dashboard (so it need not ask for a token); `onPick` fills in the repository.
  */
-export default function GithubConnect(props: { selected: string; onSession: (connected: boolean) => void; onPick: (repo: RepoRow) => void }) {
+export default function GithubConnect(props: {
+  selected: string;
+  onSession: (connected: boolean) => void;
+  onPick: (repo: RepoRow) => void;
+}) {
   const session = useApi<SessionInfo>('/api/github/session');
   const [device, setDevice] = useState<DeviceInfo>();
   const [error, setError] = useState<string>();
@@ -128,11 +142,22 @@ export default function GithubConnect(props: { selected: string; onSession: (con
           <li>
             Application name: <code>Shipzy</code> (anything). Homepage URL and Authorization callback URL: <code>http://127.0.0.1</code>
           </li>
-          <li>Click <em>Register application</em>, then tick <em>Enable Device Flow</em> and save. Do not create a client secret.</li>
-          <li>Paste the <em>Client ID</em> here:</li>
+          <li>
+            Click <em>Register application</em>, then tick <em>Enable Device Flow</em> and save. Do not create a client secret.
+          </li>
+          <li>
+            Paste the <em>Client ID</em> here:
+          </li>
         </ol>
         <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <input type="text" value={clientIdInput} onChange={(e) => setClientIdInput(e.target.value)} placeholder="Ov23li..." spellCheck={false} autoComplete="off" />
+          <input
+            type="text"
+            value={clientIdInput}
+            onChange={(e) => setClientIdInput(e.target.value)}
+            placeholder="Ov23li..."
+            spellCheck={false}
+            autoComplete="off"
+          />
           <button type="button" className="primary" onClick={saveId} disabled={busy || clientIdInput.trim() === ''}>
             Save
           </button>
@@ -195,12 +220,23 @@ export default function GithubConnect(props: { selected: string; onSession: (con
         </button>
       </div>
       <ErrorNotice message={error ?? repos.error} />
-      <input type="text" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search your repositories" spellCheck={false} style={{ marginBottom: 8 }} />
+      <input
+        type="text"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Search your repositories"
+        spellCheck={false}
+        style={{ marginBottom: 8 }}
+      />
       <div className="picker">
         {repos.loading ? (
-          <p className="muted small" style={{ padding: 12, margin: 0 }}>Loading your repositories...</p>
+          <p className="muted small" style={{ padding: 12, margin: 0 }}>
+            Loading your repositories...
+          </p>
         ) : shown.length === 0 ? (
-          <p className="muted small" style={{ padding: 12, margin: 0 }}>No repository matches.</p>
+          <p className="muted small" style={{ padding: 12, margin: 0 }}>
+            No repository matches.
+          </p>
         ) : (
           shown.map((r) => (
             <button type="button" key={r.repo} className={r.repo === props.selected ? 'on' : ''} onClick={() => props.onPick(r)}>
@@ -211,7 +247,11 @@ export default function GithubConnect(props: { selected: string; onSession: (con
                   <span className="muted small nowrap">{timeAgo(r.pushedAt)}</span>
                 </span>
               </span>
-              {r.description && <span className="muted small" style={{ display: 'block', marginTop: 2 }}>{r.description}</span>}
+              {r.description && (
+                <span className="muted small" style={{ display: 'block', marginTop: 2 }}>
+                  {r.description}
+                </span>
+              )}
             </button>
           ))
         )}

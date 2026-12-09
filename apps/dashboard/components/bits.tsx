@@ -3,7 +3,17 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Icon, IconName } from '@/components/Icons';
 
-export function Badge({ kind, children, dot, pulse }: { kind?: 'ok' | 'bad' | 'warn'; children: ReactNode; dot?: boolean; pulse?: boolean }) {
+export function Badge({
+  kind,
+  children,
+  dot,
+  pulse,
+}: {
+  kind?: 'ok' | 'bad' | 'warn';
+  children: ReactNode;
+  dot?: boolean;
+  pulse?: boolean;
+}) {
   return (
     <span className={`badge ${kind ?? ''}`}>
       {dot && <span className={`dot ${pulse ? 'pulse' : ''}`} />}
@@ -45,7 +55,9 @@ export function Skeleton({ width, height = 14 }: { width?: number | string; heig
 export function EmptyState({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="icon"><Icon name={icon} /></div>
+      <div className="icon">
+        <Icon name={icon} />
+      </div>
       <h2>{title}</h2>
       {children}
     </div>

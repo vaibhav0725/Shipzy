@@ -20,7 +20,11 @@ export interface FolderListing {
 
 const SKIP = new Set(['node_modules', 'dist', 'build', 'out', 'coverage']);
 
-function readPackage(dir: string): { name?: string; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string> } | undefined {
+function readPackage(
+  dir: string,
+):
+  | { name?: string; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
+  | undefined {
   try {
     return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   } catch {
@@ -28,13 +32,22 @@ function readPackage(dir: string): { name?: string; scripts?: Record<string, str
   }
 }
 
-const sanitize = (s: string) => s.toLowerCase().replace(/^@[^/]+\//, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 63);
+const sanitize = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/^@[^/]+\//, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 63);
 
 /** Does next.config ask for a static export? (A hint; the CLI repeats the check, and more, when you deploy.) */
 function hasStaticExport(dir: string): boolean {
   for (const name of ['next.config.mjs', 'next.config.js', 'next.config.ts', 'next.config.cjs', 'next.config.mts']) {
     try {
-      const text = fs.readFileSync(path.join(dir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+      const text = fs
+        .readFileSync(path.join(dir, name), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:\\])\/\/.*$/gm, '$1');
       return /\boutput\s*:\s*(['"`])export\1/.test(text);
     } catch {
       /* try the next file name */

@@ -48,14 +48,20 @@ export async function deleteProject(opts: DeleteOptions, global: GlobalOptions):
 
   console.log(`Project ${ui.name(`"${project}"`)}: ${folders.length} deployment folder${folders.length === 1 ? '' : 's'} in S3.`);
   for (const r of routes) {
-    console.log(isPreviewHost(r.host, bases) ? `  pull request preview ${r.host}: will be removed` : ui.yellow(`  live on ${r.host}: this site will start returning 404`));
+    console.log(
+      isPreviewHost(r.host, bases)
+        ? `  pull request preview ${r.host}: will be removed`
+        : ui.yellow(`  live on ${r.host}: this site will start returning 404`),
+    );
   }
   if (routes.length === 0) console.log('  not live anywhere, so no site is affected');
   const envCount = (manifest.env?.production.length ?? 0) + (manifest.env?.preview.length ?? 0);
   if (envCount > 0) console.log(`  ${envCount} environment variable${envCount === 1 ? '' : 's'} will be deleted`);
   if (manifest.siteHost) console.log(`  its own address ${manifest.siteHost}: the distribution will be removed`);
-  for (const d of manifest.domains ?? []) console.log(`  custom domain ${d}: its distribution, certificate and DNS records made by this tool will be removed`);
-  if (manifest.source) console.log(`  deploys from ${manifest.source.repo}@${manifest.source.branch}: its GitHub connection will be removed`);
+  for (const d of manifest.domains ?? [])
+    console.log(`  custom domain ${d}: its distribution, certificate and DNS records made by this tool will be removed`);
+  if (manifest.source)
+    console.log(`  deploys from ${manifest.source.repo}@${manifest.source.branch}: its GitHub connection will be removed`);
 
   if (opts.dryRun) {
     console.log(ui.dim('\nDry run: nothing was deleted.'));
@@ -72,7 +78,8 @@ export async function deleteProject(opts: DeleteOptions, global: GlobalOptions):
   // Routes first so nothing serves a half-deleted project; history last so an interrupted run can be repeated.
   for (const r of routes) await deleteRoute(out.kvsArn, r.host);
   // The project's own address: its route is gone, so the distribution can go too.
-  if (await removeProjectSite(global, project)) console.log(`Removed the project's own CloudFront address ${manifest.siteHost ?? ''}.`.replace(' .', '.'));
+  if (await removeProjectSite(global, project))
+    console.log(`Removed the project's own CloudFront address ${manifest.siteHost ?? ''}.`.replace(' .', '.'));
   const objects = await deletePrefix(out.bucket, `${project}/`);
   for (const id of folders) await deleteMode(out.kvsArn, `${project}/${id}`).catch(() => undefined);
   if (out.buildsBucket) await deletePrefix(out.buildsBucket, `src/${project}/`);

@@ -1,15 +1,11 @@
-import {
-  BatchGetBuildsCommand,
-  type Build,
-  CodeBuildClient,
-  ListBuildsForProjectCommand,
-} from '@aws-sdk/client-codebuild';
+import { BatchGetBuildsCommand, type Build, CodeBuildClient, ListBuildsForProjectCommand } from '@aws-sdk/client-codebuild';
 import { CloudWatchLogsClient, GetLogEventsCommand } from '@aws-sdk/client-cloudwatch-logs';
 
 let sharedBuild: CodeBuildClient | undefined;
 const codeBuild = () => (sharedBuild ??= new CodeBuildClient({}));
 // Build tools colour their output even when it is not a terminal, and some (Vite 8's bundler) ignore NO_COLOR.
 // A terminal renders the codes nicely; a pipe or file would only get noise, so strip them there.
+// oxlint-disable-next-line no-control-regex -- matching ANSI escape codes is the point
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 const cleanLine = (line: string) => (process.stdout.isTTY ? line : line.replace(ANSI, ''));
 

@@ -44,7 +44,15 @@ function ThemeSwitch() {
   return (
     <div className="theme" role="group" aria-label="Theme">
       {options.map((o) => (
-        <button key={o.id} type="button" className={theme === o.id ? 'on' : ''} title={o.label} aria-label={o.label} aria-pressed={theme === o.id} onClick={() => choose(o.id)}>
+        <button
+          key={o.id}
+          type="button"
+          className={theme === o.id ? 'on' : ''}
+          title={o.label}
+          aria-label={o.label}
+          aria-pressed={theme === o.id}
+          onClick={() => choose(o.id)}
+        >
           <Icon name={o.icon} />
         </button>
       ))}
@@ -58,7 +66,11 @@ export default function Nav() {
   const mode = useMode();
   const projects = useApi<unknown[]>('/api/projects', { interval: 30000 });
   const active = (href: string) =>
-    href === '/' ? path === '/' : href === '/projects' ? path === '/projects' || (path.startsWith('/projects/') && path !== '/projects/new') : path.startsWith(href);
+    href === '/'
+      ? path === '/'
+      : href === '/projects'
+        ? path === '/projects' || (path.startsWith('/projects/') && path !== '/projects/new')
+        : path.startsWith(href);
   return (
     <aside className="side">
       <Link href="/" className="brand">

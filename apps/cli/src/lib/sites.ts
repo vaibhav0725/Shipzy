@@ -16,7 +16,12 @@ export const siteStackName = (stackName: string, project: string) => `${siteStac
  *
  * Safe to repeat: a stack that already exists is left alone and the address is simply recorded again.
  */
-export async function ensureProjectSite(out: StackOutputs, global: GlobalOptions, project: string, explicit?: string[]): Promise<string | undefined> {
+export async function ensureProjectSite(
+  out: StackOutputs,
+  global: GlobalOptions,
+  project: string,
+  explicit?: string[],
+): Promise<string | undefined> {
   assertProjectName(project);
   const manifest = await readManifest(out.bucket, project);
   if (manifest.siteHost) return manifest.siteHost;
@@ -25,7 +30,9 @@ export async function ensureProjectSite(out: StackOutputs, global: GlobalOptions
     throw new Error('This stack predates project addresses. Run `shipzy init` to update it.');
   }
 
-  console.log(ui.step(`Creating an address of its own for ${ui.name(project)} (CloudFront, about 5 minutes; only the first deploy of a project)...`));
+  console.log(
+    ui.step(`Creating an address of its own for ${ui.name(project)} (CloudFront, about 5 minutes; only the first deploy of a project)...`),
+  );
   const { outputs } = await deployStack({
     name: siteStackName(global.stackName, project),
     templateBody: fs.readFileSync(assetPath('site-template.json'), 'utf8'),
@@ -53,8 +60,15 @@ export interface SiteStackInfo {
 }
 
 const LIVE_STATUSES = [
-  'CREATE_IN_PROGRESS', 'CREATE_COMPLETE', 'UPDATE_IN_PROGRESS', 'UPDATE_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE',
-  'ROLLBACK_COMPLETE', 'CREATE_FAILED', 'DELETE_FAILED', 'UPDATE_COMPLETE_CLEANUP_IN_PROGRESS',
+  'CREATE_IN_PROGRESS',
+  'CREATE_COMPLETE',
+  'UPDATE_IN_PROGRESS',
+  'UPDATE_COMPLETE',
+  'UPDATE_ROLLBACK_COMPLETE',
+  'ROLLBACK_COMPLETE',
+  'CREATE_FAILED',
+  'DELETE_FAILED',
+  'UPDATE_COMPLETE_CLEANUP_IN_PROGRESS',
 ] as const;
 
 export async function listSiteStacks(stackName: string): Promise<SiteStackInfo[]> {
@@ -69,7 +83,14 @@ export async function listSiteStacks(stackName: string): Promise<SiteStackInfo[]
   const found = await Promise.all(names.map(async (name) => ({ name, stack: await findStack(name) })));
   return found.flatMap(({ name, stack }) =>
     stack
-      ? [{ stackName: name, project: paramsOf(stack)['ProjectName'] ?? name.slice(prefix.length), distributionId: outputsOf(stack)['DistributionId'], distributionDomain: outputsOf(stack)['DistributionDomain'] }]
+      ? [
+          {
+            stackName: name,
+            project: paramsOf(stack)['ProjectName'] ?? name.slice(prefix.length),
+            distributionId: outputsOf(stack)['DistributionId'],
+            distributionDomain: outputsOf(stack)['DistributionDomain'],
+          },
+        ]
       : [],
   );
 }

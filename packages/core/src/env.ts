@@ -59,12 +59,7 @@ export interface BuildEnvVar {
  * The variables a build of this scope receives. Production builds get the production set; preview builds get
  * the production set with any preview values laid over it, so a preview only needs to list what differs.
  */
-export function buildEnvVars(
-  stackName: string,
-  project: string,
-  env: ManifestEnv | undefined,
-  scope: EnvScope,
-): BuildEnvVar[] {
+export function buildEnvVars(stackName: string, project: string, env: ManifestEnv | undefined, scope: EnvScope): BuildEnvVar[] {
   const vars = new Map<string, string>();
   for (const name of env?.production ?? []) vars.set(name, envParamPath(stackName, project, 'production', name));
   if (scope === 'preview') {

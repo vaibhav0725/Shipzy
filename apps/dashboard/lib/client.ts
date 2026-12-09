@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Shapes of the CLI's `--json` output that the pages read.
-export interface LiveHost { host: string; deploymentId: string; deployedAt?: string }
+export interface LiveHost {
+  host: string;
+  deploymentId: string;
+  deployedAt?: string;
+}
 export interface ProjectSummary {
   name: string;
   live: LiveHost[];
@@ -20,7 +24,15 @@ export interface Manifest {
   project: string;
   deployments: { id: string; createdAt: string; files: number; preview?: number; framework?: string; routing?: string }[];
   live: Record<string, string>;
-  source?: { type: 'github'; repo: string; branch: string; host?: string; installCommand?: string; buildCommand?: string; previews?: boolean };
+  source?: {
+    type: 'github';
+    repo: string;
+    branch: string;
+    host?: string;
+    installCommand?: string;
+    buildCommand?: string;
+    previews?: boolean;
+  };
   env?: { production: string[]; preview: string[] };
   domains?: string[];
   siteHost?: string;
@@ -35,19 +47,64 @@ export interface Status {
   stack: { name: string; status: string; updated?: string };
   bucket: string;
   distribution: { id: string; url: string };
-  builds: { project?: string; engine: boolean; webhookUrl?: string; last?: { status?: string; project?: string; startedAt?: string; took?: string } };
+  builds: {
+    project?: string;
+    engine: boolean;
+    webhookUrl?: string;
+    last?: { status?: string; project?: string; startedAt?: string; took?: string };
+  };
   githubProjects: number;
   projects: number;
   deployments: number;
   liveSites: number;
   bytes: number;
 }
-export interface DomainRow { host: string; project: string; stack: string; certificate: string; dns: string; distribution?: string }
-export interface PreviewRow { project: string; pr: number; host: string; url: string; deployment: string; sha: string; updatedAt: string; serving: boolean }
-export interface PreviewsInfo { bases: string[]; previews: PreviewRow[] }
-export interface EnvRow { name: string; production: boolean; preview: boolean }
-export interface BuildRow { build: string; id: string; project: string; status: string; source: string; deployment: string; startedAt?: string; duration: string }
-export interface JobInfo { id: string; label: string; project?: string; status: 'running' | 'succeeded' | 'failed' | 'cancelled'; startedAt: string; endedAt?: string; exitCode?: number | null }
+export interface DomainRow {
+  host: string;
+  project: string;
+  stack: string;
+  certificate: string;
+  dns: string;
+  distribution?: string;
+}
+export interface PreviewRow {
+  project: string;
+  pr: number;
+  host: string;
+  url: string;
+  deployment: string;
+  sha: string;
+  updatedAt: string;
+  serving: boolean;
+}
+export interface PreviewsInfo {
+  bases: string[];
+  previews: PreviewRow[];
+}
+export interface EnvRow {
+  name: string;
+  production: boolean;
+  preview: boolean;
+}
+export interface BuildRow {
+  build: string;
+  id: string;
+  project: string;
+  status: string;
+  source: string;
+  deployment: string;
+  startedAt?: string;
+  duration: string;
+}
+export interface JobInfo {
+  id: string;
+  label: string;
+  project?: string;
+  status: 'running' | 'succeeded' | 'failed' | 'cancelled';
+  startedAt: string;
+  endedAt?: string;
+  exitCode?: number | null;
+}
 
 export class ApiError extends Error {}
 
@@ -58,15 +115,18 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     data = text ? JSON.parse(text) : undefined;
   } catch {
-    throw new ApiError(res.status === 401 ? 'Not signed in. Open the address that `shipzy dashboard` printed.' : text.slice(0, 200) || `Request failed (${res.status})`);
+    throw new ApiError(
+      res.status === 401
+        ? 'Not signed in. Open the address that `shipzy dashboard` printed.'
+        : text.slice(0, 200) || `Request failed (${res.status})`,
+    );
   }
   if (!res.ok) throw new ApiError((data as { error?: string })?.error ?? `Request failed (${res.status})`);
   return data as T;
 }
 
 /** Starts an action as a background job. Resolves with the job; the caller usually navigates to /jobs/<id>. */
-export const startAction = (body: Record<string, unknown>) =>
-  api<JobInfo>('/api/jobs', { method: 'POST', body: JSON.stringify(body) });
+export const startAction = (body: Record<string, unknown>) => api<JobInfo>('/api/jobs', { method: 'POST', body: JSON.stringify(body) });
 
 export function useApi<T>(url: string | null, opts: { interval?: number } = {}) {
   const [data, setData] = useState<T>();
@@ -131,9 +191,17 @@ export const siteUrl = (host: string) => `https://${host}`;
 
 /** What a deployment was built as, for display. */
 export const frameworkLabel = (id?: string): string | undefined =>
-  ({ vite: 'Vite', 'create-react-app': 'Create React App', react: 'React', 'next-static': 'Next.js (static export)' } as Record<string, string>)[id ?? ''];
+  (
+    ({ vite: 'Vite', 'create-react-app': 'Create React App', react: 'React', 'next-static': 'Next.js (static export)' }) as Record<
+      string,
+      string
+    >
+  )[id ?? ''];
 
-export interface Mode { hosted: boolean; user?: string | null }
+export interface Mode {
+  hosted: boolean;
+  user?: string | null;
+}
 
 /** Local or hosted (running in your AWS account), read once per page load. */
 export function useMode(): Mode | undefined {

@@ -20,7 +20,9 @@ function Size({ bytes }: { bytes: number }) {
 export default function Overview() {
   const { data, error, reload } = useApi<Status>('/api/status', { interval: 15000 });
   const projects = useApi<ProjectSummary[]>('/api/projects', { interval: 20000 });
-  const recent = [...(projects.data ?? [])].sort((a, b) => Date.parse(b.lastDeployedAt ?? '0') - Date.parse(a.lastDeployedAt ?? '0')).slice(0, 6);
+  const recent = [...(projects.data ?? [])]
+    .sort((a, b) => Date.parse(b.lastDeployedAt ?? '0') - Date.parse(a.lastDeployedAt ?? '0'))
+    .slice(0, 6);
 
   return (
     <>
@@ -30,7 +32,12 @@ export default function Overview() {
           <p className="sub">Your sites, running in your own AWS account.</p>
         </div>
         <div className="row">
-          <button onClick={() => { void reload(); void projects.reload(); }}>
+          <button
+            onClick={() => {
+              void reload();
+              void projects.reload();
+            }}
+          >
             <Icon name="refresh" />
             Refresh
           </button>
@@ -55,13 +62,34 @@ export default function Overview() {
       <div className="stats">
         {data ? (
           <>
-            <div className="stat"><div className="l">Projects</div><div className="n">{data.projects}</div></div>
-            <div className="stat"><div className="l">Live sites</div><div className="n">{data.liveSites}</div></div>
-            <div className="stat"><div className="l">Deployments stored</div><div className="n">{data.deployments}</div></div>
-            <div className="stat"><div className="l">Storage used</div><div className="n"><Size bytes={data.bytes} /></div></div>
+            <div className="stat">
+              <div className="l">Projects</div>
+              <div className="n">{data.projects}</div>
+            </div>
+            <div className="stat">
+              <div className="l">Live sites</div>
+              <div className="n">{data.liveSites}</div>
+            </div>
+            <div className="stat">
+              <div className="l">Deployments stored</div>
+              <div className="n">{data.deployments}</div>
+            </div>
+            <div className="stat">
+              <div className="l">Storage used</div>
+              <div className="n">
+                <Size bytes={data.bytes} />
+              </div>
+            </div>
           </>
         ) : (
-          !error && [0, 1, 2, 3].map((i) => <div className="stat" key={i}><Skeleton width={70} height={12} /><div style={{ height: 10 }} /><Skeleton width={90} height={28} /></div>)
+          !error &&
+          [0, 1, 2, 3].map((i) => (
+            <div className="stat" key={i}>
+              <Skeleton width={70} height={12} />
+              <div style={{ height: 10 }} />
+              <Skeleton width={90} height={28} />
+            </div>
+          ))
         )}
       </div>
 
@@ -72,16 +100,30 @@ export default function Overview() {
       <ErrorNotice message={projects.error} />
       {projects.loading && !projects.data && (
         <div className="cards">
-          {[0, 1, 2].map((i) => <div className="pcard" key={i} style={{ padding: '1rem', gap: '0.75rem' }}><Skeleton height={34} /><Skeleton width="70%" /><Skeleton width="50%" /></div>)}
+          {[0, 1, 2].map((i) => (
+            <div className="pcard" key={i} style={{ padding: '1rem', gap: '0.75rem' }}>
+              <Skeleton height={34} />
+              <Skeleton width="70%" />
+              <Skeleton width="50%" />
+            </div>
+          ))}
         </div>
       )}
       {projects.data && projects.data.length === 0 && (
         <EmptyState icon="rocket" title="Deploy your first project">
           <p>Point it at a folder on this computer or at a GitHub repository. It goes live on its own address in your AWS account.</p>
-          <Link className="btn primary" href="/projects/new">New deployment</Link>
+          <Link className="btn primary" href="/projects/new">
+            New deployment
+          </Link>
         </EmptyState>
       )}
-      {recent.length > 0 && <div className="cards">{recent.map((p) => <ProjectCard key={p.name} project={p} />)}</div>}
+      {recent.length > 0 && (
+        <div className="cards">
+          {recent.map((p) => (
+            <ProjectCard key={p.name} project={p} />
+          ))}
+        </div>
+      )}
 
       {data && (
         <div className="cols" style={{ marginTop: '1.75rem' }}>
@@ -92,22 +134,68 @@ export default function Overview() {
             </div>
             {data.builds.last ? (
               <>
-                <div className="kvrow"><span>Project</span><span>{data.builds.last.project ? <Link href={`/projects/${data.builds.last.project}`}>{data.builds.last.project}</Link> : '-'}</span></div>
-                <div className="kvrow"><span>When</span><span>{timeAgo(data.builds.last.startedAt)}</span></div>
-                <div className="kvrow"><span>Took</span><span>{data.builds.last.took ?? '-'}</span></div>
-                <div className="kvrow"><span>GitHub</span><span>{data.githubProjects} project{data.githubProjects === 1 ? '' : 's'} deploy on push</span></div>
+                <div className="kvrow">
+                  <span>Project</span>
+                  <span>
+                    {data.builds.last.project ? (
+                      <Link href={`/projects/${data.builds.last.project}`}>{data.builds.last.project}</Link>
+                    ) : (
+                      '-'
+                    )}
+                  </span>
+                </div>
+                <div className="kvrow">
+                  <span>When</span>
+                  <span>{timeAgo(data.builds.last.startedAt)}</span>
+                </div>
+                <div className="kvrow">
+                  <span>Took</span>
+                  <span>{data.builds.last.took ?? '-'}</span>
+                </div>
+                <div className="kvrow">
+                  <span>GitHub</span>
+                  <span>
+                    {data.githubProjects} project{data.githubProjects === 1 ? '' : 's'} deploy on push
+                  </span>
+                </div>
               </>
             ) : (
-              <p className="note" style={{ border: 0 }}>No builds in AWS yet. Deploys from a GitHub repository, or with &quot;build in AWS&quot;, show up here.</p>
+              <p className="note" style={{ border: 0 }}>
+                No builds in AWS yet. Deploys from a GitHub repository, or with &quot;build in AWS&quot;, show up here.
+              </p>
             )}
           </div>
           <div className="panel">
-            <div className="panel-head"><h2>Infrastructure</h2><StatusBadge status={data.stack.status} /></div>
-            <div className="kvrow"><span>Account</span><span>{data.account}</span></div>
-            <div className="kvrow"><span>Region</span><span>{data.region ?? '-'}</span></div>
-            <div className="kvrow"><span>Stack</span><span>{data.stack.name}</span></div>
-            <div className="kvrow"><span>Remote builds</span><span style={{ color: data.builds.engine ? 'var(--ok)' : undefined }}>{data.builds.engine ? 'ready' : 'not set up: run shipzy init'}</span></div>
-            <div className="kvrow"><span>Default URL</span><span><a href={data.distribution.url} target="_blank" rel="noreferrer">{data.distribution.url.replace('https://', '')}</a></span></div>
+            <div className="panel-head">
+              <h2>Infrastructure</h2>
+              <StatusBadge status={data.stack.status} />
+            </div>
+            <div className="kvrow">
+              <span>Account</span>
+              <span>{data.account}</span>
+            </div>
+            <div className="kvrow">
+              <span>Region</span>
+              <span>{data.region ?? '-'}</span>
+            </div>
+            <div className="kvrow">
+              <span>Stack</span>
+              <span>{data.stack.name}</span>
+            </div>
+            <div className="kvrow">
+              <span>Remote builds</span>
+              <span style={{ color: data.builds.engine ? 'var(--ok)' : undefined }}>
+                {data.builds.engine ? 'ready' : 'not set up: run shipzy init'}
+              </span>
+            </div>
+            <div className="kvrow">
+              <span>Default URL</span>
+              <span>
+                <a href={data.distribution.url} target="_blank" rel="noreferrer">
+                  {data.distribution.url.replace('https://', '')}
+                </a>
+              </span>
+            </div>
             <p className="note">Projects get their own address; the default URL only serves projects deployed to it earlier.</p>
           </div>
         </div>

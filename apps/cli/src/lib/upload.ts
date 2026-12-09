@@ -22,12 +22,7 @@ export function cacheControl(relPath: string): string {
   return 'public, max-age=3600';
 }
 
-export async function uploadDirectory(
-  bucket: string,
-  prefix: string,
-  dir: string,
-  concurrency = 16,
-): Promise<number> {
+export async function uploadDirectory(bucket: string, prefix: string, dir: string, concurrency = 16): Promise<number> {
   const files = listFiles(dir);
   const client = s3();
   let next = 0;

@@ -23,4 +23,3 @@ export async function pruneCommand(opts: PruneCommandOptions, global: GlobalOpti
   for (const id of result.orphans) console.log(`${verb} ${id} (upload that was never promoted)`);
   if (result.expired.length + result.orphans.length === 0) console.log(ui.dim('Nothing to prune.'));
 }
-

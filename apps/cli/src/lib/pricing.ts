@@ -56,15 +56,29 @@ const over = (used: number, free: number) => Math.max(0, used - free);
 export function priceUsage(u: Usage): Line[] {
   const gb = u.bytesOut / GB;
   const cloudfrontGross = gb * PRICES.cloudfrontGb + (u.requests / 1e6) * PRICES.cloudfrontMillionRequests;
-  const cloudfrontNet = over(gb, FREE.cloudfrontGb) * PRICES.cloudfrontGb + (over(u.requests, FREE.cloudfrontRequests) / 1e6) * PRICES.cloudfrontMillionRequests;
+  const cloudfrontNet =
+    over(gb, FREE.cloudfrontGb) * PRICES.cloudfrontGb +
+    (over(u.requests, FREE.cloudfrontRequests) / 1e6) * PRICES.cloudfrontMillionRequests;
   const routerGross = (u.requests / 1e6) * (PRICES.functionMillionInvocations + PRICES.kvsMillionReads);
   const routerNet =
     (over(u.requests, FREE.functionInvocations) / 1e6) * PRICES.functionMillionInvocations + (u.requests / 1e6) * PRICES.kvsMillionReads;
   const storedGb = u.bytesStored / GB;
   return [
-    { key: 'cloudfront', label: 'CloudFront traffic', usage: `${gb.toFixed(2)} GB, ${u.requests.toLocaleString('en-US')} requests`, gross: cloudfrontGross, net: cloudfrontNet },
+    {
+      key: 'cloudfront',
+      label: 'CloudFront traffic',
+      usage: `${gb.toFixed(2)} GB, ${u.requests.toLocaleString('en-US')} requests`,
+      gross: cloudfrontGross,
+      net: cloudfrontNet,
+    },
     { key: 'router', label: 'Router', usage: `${u.requests.toLocaleString('en-US')} lookups`, gross: routerGross, net: routerNet },
-    { key: 'storage', label: 'S3 storage', usage: `${storedGb.toFixed(2)} GB`, gross: storedGb * PRICES.s3GbMonth, net: storedGb * PRICES.s3GbMonth },
+    {
+      key: 'storage',
+      label: 'S3 storage',
+      usage: `${storedGb.toFixed(2)} GB`,
+      gross: storedGb * PRICES.s3GbMonth,
+      net: storedGb * PRICES.s3GbMonth,
+    },
     {
       key: 'builds',
       label: 'CodeBuild',
@@ -72,7 +86,13 @@ export function priceUsage(u: Usage): Line[] {
       gross: u.buildMinutes * PRICES.codeBuildMinute,
       net: over(u.buildMinutes, FREE.codeBuildMinutes) * PRICES.codeBuildMinute,
     },
-    { key: 'secrets', label: 'Secrets Manager', usage: `${u.secrets} secret${u.secrets === 1 ? '' : 's'}`, gross: u.secrets * PRICES.secretMonth, net: u.secrets * PRICES.secretMonth },
+    {
+      key: 'secrets',
+      label: 'Secrets Manager',
+      usage: `${u.secrets} secret${u.secrets === 1 ? '' : 's'}`,
+      gross: u.secrets * PRICES.secretMonth,
+      net: u.secrets * PRICES.secretMonth,
+    },
   ];
 }
 

@@ -1,0 +1,1471 @@
+{
+  "Resources": {
+    "Sites3DA126B0": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "SitesPolicy3CB6F206": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "Sites3DA126B0"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Sites3DA126B0",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Sites3DA126B0",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "s3:GetObject",
+              "Condition": {
+                "StringEquals": {
+                  "AWS:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":cloudfront::",
+                        {
+                          "Ref": "AWS::AccountId"
+                        },
+                        ":distribution/",
+                        {
+                          "Ref": "Cdn9963B1AD"
+                        }
+                      ]
+                    ]
+                  }
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com"
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "Sites3DA126B0",
+                        "Arn"
+                      ]
+                    },
+                    "/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "s3:GetObject",
+              "Condition": {
+                "StringLike": {
+                  "AWS:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":cloudfront::",
+                        {
+                          "Ref": "AWS::AccountId"
+                        },
+                        ":distribution/*"
+                      ]
+                    ]
+                  }
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com"
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "Sites3DA126B0",
+                        "Arn"
+                      ]
+                    },
+                    "/*"
+                  ]
+                ]
+              },
+              "Sid": "AllowAccountDistributionsViaOac"
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "Routes4F6D566C": {
+      "Type": "AWS::CloudFront::KeyValueStore",
+      "Properties": {
+        "Comment": "host -> deployment prefix",
+        "Name": {
+          "Fn::If": [
+            "IsDefaultStackName",
+            "DeployerRoutesDF7DC447",
+            {
+              "Fn::Sub": "${AWS::StackName}-routes"
+            }
+          ]
+        }
+      }
+    },
+    "Router16807C72": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "AutoPublish": true,
+        "FunctionCode": "import cf from 'cloudfront';\n\nconst kvs = cf.kvs();\n\n// Viewer-request router: maps the request host to a deployment prefix stored in the KeyValueStore\n// (\"host:<hostname>\" -> \"<project>/<deploymentId>\") and rewrites the URI so S3 serves that immutable deployment.\n//\n// How a path becomes a file depends on how the deployment was built, recorded under \"mode:<project>/<id>\":\n//  - no mode (single-page app): paths without a file extension get /index.html, so client-side routing works;\n//  - \"html\" (multi-page static site, e.g. a Next.js export): /about -> /about.html, / -> /index.html, and a trailing\n//    slash is redirected away (/about/ -> /about), as Next.js itself does;\n//  - \"dir\" (the same with trailingSlash): /about/ -> /about/index.html, and /about is redirected to /about/.\nasync function handler(event) {\n  var request = event.request;\n  var host = request.headers.host.value.toLowerCase();\n\n  var target;\n  try {\n    target = await kvs.get('host:' + host);\n  } catch (err) {\n    return {\n      statusCode: 404,\n      statusDescription: 'Not Found',\n      headers: { 'content-type': { value: 'text/plain; charset=utf-8' } },\n      body: 'No deployment is live for ' + host,\n    };\n  }\n\n  var mode = '';\n  try {\n    mode = await kvs.get('mode:' + target);\n  } catch (err) {\n    mode = '';\n  }\n\n  var uri = request.uri;\n  var last = uri.substring(uri.lastIndexOf('/') + 1);\n  var hasExtension = last.indexOf('.') !== -1;\n\n  if (mode === 'html' || mode === 'dir') {\n    var endsWithSlash = uri.charAt(uri.length - 1) === '/';\n    if (uri !== '/' && ((mode === 'html' && endsWithSlash) || (mode === 'dir' && !endsWithSlash && !hasExtension))) {\n      return redirect(mode === 'html' ? uri.substring(0, uri.length - 1) : uri + '/', request.querystring);\n    }\n    if (endsWithSlash) uri += 'index.html';\n    else if (!hasExtension) uri += '.html';\n  } else if (last === '' || !hasExtension) {\n    uri = '/index.html';\n  }\n\n  request.uri = '/' + target + uri;\n  return request;\n}\n\nfunction redirect(location, querystring) {\n  var parts = [];\n  for (var key in querystring) {\n    var entry = querystring[key];\n    if (entry.multiValue) {\n      for (var i = 0; i < entry.multiValue.length; i++) parts.push(key + '=' + entry.multiValue[i].value);\n    } else {\n      parts.push(key + '=' + entry.value);\n    }\n  }\n  return {\n    statusCode: 308,\n    statusDescription: 'Permanent Redirect',\n    headers: { location: { value: parts.length > 0 ? location + '?' + parts.join('&') : location } },\n  };\n}\n",
+        "FunctionConfig": {
+          "Comment": {
+            "Fn::Join": [
+              "",
+              [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "DeployerRouterD968BC17"
+              ]
+            ]
+          },
+          "KeyValueStoreAssociations": [
+            {
+              "KeyValueStoreARN": {
+                "Fn::GetAtt": [
+                  "Routes4F6D566C",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Runtime": "cloudfront-js-2.0"
+        },
+        "Name": {
+          "Fn::If": [
+            "IsDefaultStackName",
+            {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::Region"
+                  },
+                  "DeployerRouterD968BC17"
+                ]
+              ]
+            },
+            {
+              "Fn::Sub": "${AWS::StackName}-router"
+            }
+          ]
+        }
+      }
+    },
+    "CdnOrigin1S3OriginAccessControl6AC0AEFC": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": {
+            "Fn::If": [
+              "IsDefaultStackName",
+              "DeployerCdnOrigin1S3OriginAccessControl657ACE9E",
+              {
+                "Fn::Sub": "${AWS::StackName}-oac"
+              }
+            ]
+          },
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "Cdn9963B1AD": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Properties": {
+        "DistributionConfig": {
+          "Comment": "shipzy static sites",
+          "CustomErrorResponses": [
+            {
+              "ErrorCachingMinTTL": 0,
+              "ErrorCode": 403,
+              "ResponseCode": 404,
+              "ResponsePagePath": "/404.html"
+            },
+            {
+              "ErrorCachingMinTTL": 0,
+              "ErrorCode": 404,
+              "ResponseCode": 404,
+              "ResponsePagePath": "/404.html"
+            }
+          ],
+          "DefaultCacheBehavior": {
+            "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+            "Compress": true,
+            "FunctionAssociations": [
+              {
+                "EventType": "viewer-request",
+                "FunctionARN": {
+                  "Fn::GetAtt": [
+                    "Router16807C72",
+                    "FunctionARN"
+                  ]
+                }
+              }
+            ],
+            "TargetOriginId": "DeployerCdnOrigin10C1AF9BB",
+            "ViewerProtocolPolicy": "redirect-to-https"
+          },
+          "Enabled": true,
+          "HttpVersion": "http2",
+          "IPV6Enabled": true,
+          "Origins": [
+            {
+              "DomainName": {
+                "Fn::GetAtt": [
+                  "Sites3DA126B0",
+                  "RegionalDomainName"
+                ]
+              },
+              "Id": "DeployerCdnOrigin10C1AF9BB",
+              "OriginAccessControlId": {
+                "Fn::GetAtt": [
+                  "CdnOrigin1S3OriginAccessControl6AC0AEFC",
+                  "Id"
+                ]
+              },
+              "S3OriginConfig": {
+                "OriginAccessIdentity": ""
+              }
+            }
+          ],
+          "PriceClass": "PriceClass_100"
+        }
+      }
+    },
+    "BuildsE4FA881E": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1
+              },
+              "ExpirationInDays": 7,
+              "Id": "expire-sources",
+              "Prefix": "src/",
+              "Status": "Enabled"
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "BuildsPolicy0EEDD0C2": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "BuildsE4FA881E"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "BuildsE4FA881E",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "BuildsE4FA881E",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "WebhookSecretF21E29CC": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Properties": {
+        "Description": "Shared secret GitHub signs push webhooks with",
+        "GenerateSecretString": {
+          "ExcludePunctuation": true,
+          "PasswordLength": 40
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "GithubTokenF8738152": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Properties": {
+        "Description": "GitHub token used to clone private repositories",
+        "GenerateSecretString": {
+          "ExcludePunctuation": true,
+          "PasswordLength": 16
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "EngineLogsC1F6CAA8": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-engine"
+        },
+        "RetentionInDays": 14
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "EngineServiceRole4EBE95E0": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "EngineServiceRoleDefaultPolicyFA9BA55F": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+                "s3:Abort*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Sites3DA126B0",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Sites3DA126B0",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "GithubTokenF8738152"
+              }
+            },
+            {
+              "Action": [
+                "cloudfront-keyvaluestore:DescribeKeyValueStore",
+                "cloudfront-keyvaluestore:GetKey",
+                "cloudfront-keyvaluestore:ListKeys",
+                "cloudfront-keyvaluestore:PutKey",
+                "cloudfront-keyvaluestore:DeleteKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Routes4F6D566C",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "EngineServiceRoleDefaultPolicyFA9BA55F",
+        "Roles": [
+          {
+            "Ref": "EngineServiceRole4EBE95E0"
+          }
+        ]
+      }
+    },
+    "Engine7B56DDA2": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "Fn::If": [
+            "HasEngine",
+            {
+              "S3Bucket": {
+                "Ref": "BuildsE4FA881E"
+              },
+              "S3Key": {
+                "Ref": "EngineKey"
+              }
+            },
+            {
+              "ZipFile": "exports.promote = exports.webhook = async () => { throw new Error('Engine code is not installed yet. Run: shipzy init'); };"
+            }
+          ]
+        },
+        "Environment": {
+          "Variables": {
+            "SITES_BUCKET": {
+              "Ref": "Sites3DA126B0"
+            },
+            "KVS_ARN": {
+              "Fn::GetAtt": [
+                "Routes4F6D566C",
+                "Arn"
+              ]
+            },
+            "DEFAULT_HOST": {
+              "Fn::GetAtt": [
+                "Cdn9963B1AD",
+                "DomainName"
+              ]
+            },
+            "GITHUB_TOKEN_SECRET_ARN": {
+              "Ref": "GithubTokenF8738152"
+            }
+          }
+        },
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-engine"
+        },
+        "Handler": "index.promote",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "EngineLogsC1F6CAA8"
+          }
+        },
+        "MemorySize": 512,
+        "Role": {
+          "Fn::GetAtt": [
+            "EngineServiceRole4EBE95E0",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 300
+      },
+      "DependsOn": [
+        "EngineServiceRoleDefaultPolicyFA9BA55F",
+        "EngineServiceRole4EBE95E0"
+      ]
+    },
+    "BuildLogs3759266E": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 14
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "BuildRoleB7C66CB2": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "BuildRoleDefaultPolicyEAC4E6D6": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BuildLogs3759266E",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":logs:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":log-group:/aws/codebuild/",
+                      {
+                        "Ref": "Build45A36621"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":logs:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":log-group:/aws/codebuild/",
+                      {
+                        "Ref": "Build45A36621"
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "codebuild:CreateReportGroup",
+                "codebuild:CreateReport",
+                "codebuild:UpdateReport",
+                "codebuild:BatchPutTestCases",
+                "codebuild:BatchPutCodeCoverages"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":codebuild:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":report-group/",
+                    {
+                      "Ref": "Build45A36621"
+                    },
+                    "-*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+                "s3:Abort*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Sites3DA126B0",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Sites3DA126B0",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "BuildsE4FA881E",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "BuildsE4FA881E",
+                          "Arn"
+                        ]
+                      },
+                      "/src/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "BuildsE4FA881E",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "BuildsE4FA881E",
+                          "Arn"
+                        ]
+                      },
+                      "/scripts/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "ssm:GetParameters",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/deployer/",
+                    {
+                      "Ref": "AWS::StackName"
+                    },
+                    "/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Engine7B56DDA2",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Engine7B56DDA2",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "GithubTokenF8738152"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "BuildRoleDefaultPolicyEAC4E6D6",
+        "Roles": [
+          {
+            "Ref": "BuildRoleB7C66CB2"
+          }
+        ]
+      }
+    },
+    "Build45A36621": {
+      "Type": "AWS::CodeBuild::Project",
+      "Properties": {
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Cache": {
+          "Type": "NO_CACHE"
+        },
+        "Description": "Builds a React project and uploads it as a new deployment",
+        "EncryptionKey": "alias/aws/s3",
+        "Environment": {
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "EnvironmentVariables": [
+            {
+              "Name": "SITES_BUCKET",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Ref": "Sites3DA126B0"
+              }
+            },
+            {
+              "Name": "BUILDS_BUCKET",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Ref": "BuildsE4FA881E"
+              }
+            },
+            {
+              "Name": "ENGINE_FUNCTION",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Ref": "Engine7B56DDA2"
+              }
+            },
+            {
+              "Name": "GITHUB_TOKEN_SECRET",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Ref": "GithubTokenF8738152"
+              }
+            },
+            {
+              "Name": "DEFAULT_HOST",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::GetAtt": [
+                  "Cdn9963B1AD",
+                  "DomainName"
+                ]
+              }
+            }
+          ],
+          "Image": "aws/codebuild/standard:7.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false,
+          "Type": "LINUX_CONTAINER"
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "GroupName": {
+              "Ref": "BuildLogs3759266E"
+            },
+            "Status": "ENABLED"
+          }
+        },
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "BuildRoleB7C66CB2",
+            "Arn"
+          ]
+        },
+        "Source": {
+          "BuildSpec": "{\n  \"version\": \"0.2\",\n  \"env\": {\n    \"shell\": \"bash\"\n  },\n  \"phases\": {\n    \"install\": {\n      \"runtime-versions\": {\n        \"nodejs\": 22\n      }\n    },\n    \"build\": {\n      \"commands\": [\n        \"aws s3 cp \\\"s3://$BUILDS_BUCKET/scripts/build.sh\\\" /tmp/build.sh --only-show-errors\",\n        \"bash /tmp/build.sh\"\n      ]\n    }\n  }\n}",
+          "Type": "NO_SOURCE"
+        },
+        "TimeoutInMinutes": 15
+      }
+    },
+    "WebhookLogs0B55926B": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-webhook"
+        },
+        "RetentionInDays": 14
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "WebhookServiceRole0CE4A875": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "WebhookServiceRoleDefaultPolicy4745ECF3": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Sites3DA126B0",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Sites3DA126B0",
+                          "Arn"
+                        ]
+                      },
+                      "/.deployer/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Sites3DA126B0",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Sites3DA126B0",
+                          "Arn"
+                        ]
+                      },
+                      "/.deployer-meta/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Engine7B56DDA2",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Engine7B56DDA2",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "WebhookSecretF21E29CC"
+              }
+            },
+            {
+              "Action": "codebuild:StartBuild",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Build45A36621",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WebhookServiceRoleDefaultPolicy4745ECF3",
+        "Roles": [
+          {
+            "Ref": "WebhookServiceRole0CE4A875"
+          }
+        ]
+      }
+    },
+    "WebhookB701416B": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "Fn::If": [
+            "HasEngine",
+            {
+              "S3Bucket": {
+                "Ref": "BuildsE4FA881E"
+              },
+              "S3Key": {
+                "Ref": "EngineKey"
+              }
+            },
+            {
+              "ZipFile": "exports.promote = exports.webhook = async () => { throw new Error('Engine code is not installed yet. Run: shipzy init'); };"
+            }
+          ]
+        },
+        "Environment": {
+          "Variables": {
+            "SITES_BUCKET": {
+              "Ref": "Sites3DA126B0"
+            },
+            "BUILD_PROJECT": {
+              "Ref": "Build45A36621"
+            },
+            "WEBHOOK_SECRET_ARN": {
+              "Ref": "WebhookSecretF21E29CC"
+            },
+            "STACK_NAME": {
+              "Ref": "AWS::StackName"
+            },
+            "ENGINE_FUNCTION": {
+              "Ref": "Engine7B56DDA2"
+            }
+          }
+        },
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-webhook"
+        },
+        "Handler": "index.webhook",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WebhookLogs0B55926B"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "WebhookServiceRole0CE4A875",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs22.x",
+        "Timeout": 30
+      },
+      "DependsOn": [
+        "WebhookServiceRoleDefaultPolicy4745ECF3",
+        "WebhookServiceRole0CE4A875"
+      ]
+    },
+    "WebhookFunctionUrl0EF34D45": {
+      "Type": "AWS::Lambda::Url",
+      "Properties": {
+        "AuthType": "NONE",
+        "TargetFunctionArn": {
+          "Fn::GetAtt": [
+            "WebhookB701416B",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "Webhookinvokefunctionurl6695E202": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunctionUrl",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "WebhookB701416B",
+            "Arn"
+          ]
+        },
+        "FunctionUrlAuthType": "NONE",
+        "Principal": "*"
+      }
+    },
+    "Webhookinvokefunction30E939B0": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "WebhookB701416B",
+            "Arn"
+          ]
+        },
+        "InvokedViaFunctionUrl": true,
+        "Principal": "*"
+      }
+    },
+    "MonthlyBudget": {
+      "Type": "AWS::Budgets::Budget",
+      "Properties": {
+        "Budget": {
+          "BudgetLimit": {
+            "Amount": {
+              "Ref": "BudgetLimit"
+            },
+            "Unit": "USD"
+          },
+          "BudgetName": {
+            "Fn::Sub": "${AWS::StackName}-monthly"
+          },
+          "BudgetType": "COST",
+          "TimeUnit": "MONTHLY"
+        },
+        "NotificationsWithSubscribers": [
+          {
+            "Notification": {
+              "ComparisonOperator": "GREATER_THAN",
+              "NotificationType": "ACTUAL",
+              "Threshold": 80,
+              "ThresholdType": "PERCENTAGE"
+            },
+            "Subscribers": [
+              {
+                "Address": {
+                  "Ref": "BudgetEmail"
+                },
+                "SubscriptionType": "EMAIL"
+              }
+            ]
+          },
+          {
+            "Notification": {
+              "ComparisonOperator": "GREATER_THAN",
+              "NotificationType": "ACTUAL",
+              "Threshold": 100,
+              "ThresholdType": "PERCENTAGE"
+            },
+            "Subscribers": [
+              {
+                "Address": {
+                  "Ref": "BudgetEmail"
+                },
+                "SubscriptionType": "EMAIL"
+              }
+            ]
+          },
+          {
+            "Notification": {
+              "ComparisonOperator": "GREATER_THAN",
+              "NotificationType": "FORECASTED",
+              "Threshold": 100,
+              "ThresholdType": "PERCENTAGE"
+            },
+            "Subscribers": [
+              {
+                "Address": {
+                  "Ref": "BudgetEmail"
+                },
+                "SubscriptionType": "EMAIL"
+              }
+            ]
+          }
+        ]
+      },
+      "Condition": "HasBudget"
+    }
+  },
+  "Conditions": {
+    "IsDefaultStackName": {
+      "Fn::Equals": [
+        {
+          "Ref": "AWS::StackName"
+        },
+        "Deployer"
+      ]
+    },
+    "HasEngine": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "EngineKey"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "HasBudget": {
+      "Fn::And": [
+        {
+          "Fn::Not": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "BudgetLimit"
+                },
+                "0"
+              ]
+            }
+          ]
+        },
+        {
+          "Fn::Not": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "BudgetEmail"
+                },
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "Parameters": {
+    "EngineKey": {
+      "Type": "String",
+      "Default": "",
+      "Description": "S3 key (in the Builds bucket) of the engine zip; set by `shipzy init`"
+    },
+    "BudgetLimit": {
+      "Type": "Number",
+      "Default": 0,
+      "Description": "Monthly spending alert in USD for the whole AWS account; 0 means no alert. Set by `shipzy init --budget`",
+      "MinValue": 0
+    },
+    "BudgetEmail": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Where the spending alert is emailed"
+    }
+  },
+  "Outputs": {
+    "BucketName": {
+      "Value": {
+        "Ref": "Sites3DA126B0"
+      }
+    },
+    "DistributionId": {
+      "Value": {
+        "Ref": "Cdn9963B1AD"
+      }
+    },
+    "DistributionDomain": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Cdn9963B1AD",
+          "DomainName"
+        ]
+      }
+    },
+    "KeyValueStoreArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Routes4F6D566C",
+          "Arn"
+        ]
+      }
+    },
+    "OriginDomainName": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Sites3DA126B0",
+          "RegionalDomainName"
+        ]
+      }
+    },
+    "OacId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CdnOrigin1S3OriginAccessControl6AC0AEFC",
+          "Id"
+        ]
+      }
+    },
+    "RouterFunctionArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Router16807C72",
+          "FunctionARN"
+        ]
+      }
+    },
+    "BuildsBucketName": {
+      "Value": {
+        "Ref": "BuildsE4FA881E"
+      }
+    },
+    "BuildProjectName": {
+      "Value": {
+        "Ref": "Build45A36621"
+      }
+    },
+    "EngineFunctionName": {
+      "Value": {
+        "Ref": "Engine7B56DDA2"
+      }
+    },
+    "WebhookUrl": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WebhookFunctionUrl0EF34D45",
+          "FunctionUrl"
+        ]
+      }
+    },
+    "WebhookSecretArn": {
+      "Value": {
+        "Ref": "WebhookSecretF21E29CC"
+      }
+    },
+    "GithubTokenSecretArn": {
+      "Value": {
+        "Ref": "GithubTokenF8738152"
+      }
+    }
+  }
+}

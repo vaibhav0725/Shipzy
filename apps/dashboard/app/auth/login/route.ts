@@ -8,7 +8,10 @@ export function GET(req: NextRequest) {
   const clientId = process.env.SHIPZY_OAUTH_CLIENT_ID;
   if (!trustedHost(host)) return new Response('Unexpected host.', { status: 403 });
   if (!clientId) {
-    return new Response('Sign-in is not set up yet. Run: shipzy dashboard --configure', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response('Sign-in is not set up yet. Run: shipzy dashboard --configure', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
   }
   const state = newState();
   const url = new URL('https://github.com/login/oauth/authorize');

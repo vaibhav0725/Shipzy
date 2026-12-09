@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "oxc"],
+  "ignorePatterns": [
+    "examples/**",
+    "**/dist/**",
+    "**/.next/**",
+    "apps/cli/assets/**",
+    "apps/dashboard/dist-package/**",
+    "packages/engine/.stage/**"
+  ],
+  "rules": {
+    "no-unused-vars": ["error", { "caughtErrors": "none", "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "react/rules-of-hooks": "error"
+  },
+  "overrides": [
+    {
+      "files": ["packages/stack/edge/router.js"],
+      "rules": { "no-unused-vars": ["error", { "caughtErrors": "none", "varsIgnorePattern": "^handler$" }] }
+    },
+    {
+      "files": ["packages/stack/src/*.ts"],
+      "rules": { "no-unused-vars": ["error", { "caughtErrors": "none", "varsIgnorePattern": "^(projectName|buildProject)$" }] }
+    }
+  ]
+}
