@@ -5,7 +5,9 @@
 export class InputError extends Error {}
 
 const PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+// A GitHub owner (user or organisation) is letters, digits and dashes, starting with a letter or digit, so a
+// repository can never be mistaken for a command-line option.
+const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/;
 const BRANCH_RE = /^[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}$/;
 const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 const LABEL_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;

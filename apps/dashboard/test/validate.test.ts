@@ -40,6 +40,11 @@ describe('host', () => {
 });
 
 describe('repoInput', () => {
+  it('never accepts a repository that could be read as an option', () => {
+    expect(() => v.repo('-rf/name')).toThrow(v.InputError);
+    expect(v.repo('my-org/-odd.name_')).toBe('my-org/-odd.name_');
+  });
+
   it.each([
     ['owner/name', { repo: 'owner/name' }],
     ['owner/name.git', { repo: 'owner/name' }],
@@ -51,7 +56,16 @@ describe('repoInput', () => {
     expect(v.repoInput(input)).toEqual(expected);
   });
 
-  it.each(['https://gitlab.com/owner/name', 'https://github.com/owner', 'not a repo'])('refuses %s', (input) => {
+  it.each([
+    'https://gitlab.com/owner/name',
+    'https://github.com/owner',
+    'not a repo',
+    '-x/name',
+    '--upload-pack=evil/name',
+    'git@github.com:-x/name.git',
+    'https://github.com/-x/name',
+    'own_er/name',
+  ])('refuses %s', (input) => {
     expect(() => v.repoInput(input)).toThrow(v.InputError);
   });
 });
