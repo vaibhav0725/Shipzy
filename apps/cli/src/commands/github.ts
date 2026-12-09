@@ -170,7 +170,7 @@ export async function githubDeploy(opts: { project: string; detach?: boolean }, 
 export async function disconnect(opts: { project: string }, global: GlobalOptions): Promise<void> {
   assertProjectName(opts.project);
   const out = await getOutputs(global.stackName);
-  const stack = githubStack(out);
+  githubStack(out); // fails early on a stack without GitHub support
   const { source } = await readManifest(out.bucket, opts.project);
   if (!source) throw new Error(`"${opts.project}" is not connected to GitHub.`);
 

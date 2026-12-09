@@ -14,10 +14,17 @@
     "build": "npm run build -w packages/core && npm run build -w packages/engine && npm run build -w packages/stack && npm run build -w apps/dashboard && npm run build -w apps/cli",
     "shipzy": "node apps/cli/dist/shipzy.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "oxlint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:iam": "node scripts/check-iam-copies.mjs"
   },
   "devDependencies": {
     "aws-sdk-client-mock": "^4.1.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
     "vitest": "^5.1.2"
   }
 }

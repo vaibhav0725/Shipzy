@@ -3,7 +3,6 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as net from 'node:net';
-import * as path from 'node:path';
 import { GlobalOptions } from '../lib/aws.js';
 import { ensureDashboard } from '../lib/dashboard-app.js';
 

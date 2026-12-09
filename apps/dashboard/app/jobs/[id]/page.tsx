@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import JobLog from '@/components/JobLog';
-import { Badge, ErrorNotice, StatusBadge } from '@/components/bits';
+import { ErrorNotice, StatusBadge } from '@/components/bits';
 import { Icon } from '@/components/Icons';
 import { api, JobInfo, useApi } from '@/lib/client';
 
