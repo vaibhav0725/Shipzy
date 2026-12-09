@@ -33,7 +33,7 @@ the CLI on your machine.
 - A deploy produces an immutable copy of your site. Going live, and going back, is a single small update.
 - You can build on your own machine (fast) or inside your AWS account (reproducible, and needed for GitHub).
 
-**It is not (yet)**: a hosted service, a dashboard you can open from anywhere (there is a local one, section 5.10), or a host for server-rendered Next.js (static exports work, section 7). See
+**It is not (yet)**: a hosted service run by someone else (the dashboard runs on your machine, section 5.10, or in your own AWS account, section 8), or a host for server-rendered Next.js (static exports work, section 7). See
 [section 13](#13-status-and-roadmap).
 
 ---
@@ -906,12 +906,12 @@ table uses a pure-JavaScript implementation, so nothing native is installed or s
 | Local dashboard (`shipzy dashboard`): deploy from a folder or GitHub, rollback, domains, variables, live logs | done, driven through its API against a real account |
 | Custom domains: Route 53 automatic and manual DNS, side-by-side projects, removal | done, on a real delegated subdomain |
 | Pull request previews: wildcard domain, webhook, engine, comment, `previews` commands, dashboard tab | done, including a real pull request: open, push again, close |
+| Least-privilege IAM policy and limited-user script (`docs/iam/`) | done, checked with the policy simulator and a full run as a limited user |
+| Dashboard in your own AWS account (`shipzy dashboard --deploy`) | done; no rate limiting or independent security review yet |
 
 **Next (planned):**
 
-1. **A least-privilege policy** for the person running the CLI, before any public release.
-2. **A hosted or self-hosted dashboard** that connects to your AWS account (a cross-account role, with no raw keys).
-   The local dashboard (section 5.10) already exists and would be the base for it.
-3. **Server-rendered Next.js** (a server running in your account), and **other static frameworks** (Vue, Svelte, Astro static).
+1. **Automated tests and CI** for the routing, history, pruning and webhook code, and for the stack templates.
+2. **Server-rendered Next.js** (a server running in your account), and **other static frameworks** (Vue, Svelte, Astro static).
 
 License: Apache-2.0.

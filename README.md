@@ -7,8 +7,10 @@ account: an S3 bucket, a CloudFront distribution, and a CloudFront KeyValueStore
 immutable deployments, so promote and rollback are a single routing update (visible at the edge in about 30 seconds, with no re-upload or distribution update).
 
 ## Status
-Phases 1 and 2 are done (local and remote builds, rollback, GitHub push deploys) along with build-time
-environment variables, custom domains (HTTPS, Route 53 automation) and a local web dashboard. No hosted dashboard or preview URLs yet.
+Beta (`shipzy@beta`). Done: local and remote builds, rollback, GitHub push deploys, pull request previews, build-time
+environment variables, custom domains (HTTPS, Route 53 automation), `shipzy cost`, a local web dashboard, and the same
+dashboard deployed in your own AWS account (`shipzy dashboard --deploy`). Static sites only: server-rendered Next.js is
+not supported yet.
 
 ## Setup
 ```sh
