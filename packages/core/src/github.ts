@@ -1,6 +1,8 @@
 import * as https from 'node:https';
 
-export const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+// A GitHub owner (user or organisation) is letters, digits and dashes, starting with a letter or digit, so a
+// repository can never be mistaken for a command-line option.
+export const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/;
 
 export class GithubError extends Error {
   constructor(
@@ -159,7 +161,11 @@ export async function upsertComment(token: string, repo: string, pr: number, mar
 export function parseRepoInput(input: string): { repo: string; branch?: string } {
   const text = input.trim();
   const ssh = /^git@github\.com:([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i.exec(text);
-  if (ssh) return { repo: `${ssh[1]}/${ssh[2]}` };
+  if (ssh) {
+    const repo = `${ssh[1]}/${ssh[2]}`;
+    if (!REPO_RE.test(repo)) throw new Error(`"${input}" is not a valid repository address.`);
+    return { repo };
+  }
   if (REPO_RE.test(text) && !text.startsWith('http')) return { repo: text.replace(/\.git$/i, '') };
 
   let url: URL;
