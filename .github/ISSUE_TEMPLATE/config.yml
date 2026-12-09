@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/vaibhav0725/Shipzy/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
+  - name: Documentation
+    url: https://github.com/vaibhav0725/Shipzy/blob/main/docs/GUIDE.md
+    about: The complete guide, including troubleshooting.
