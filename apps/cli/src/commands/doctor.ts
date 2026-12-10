@@ -152,7 +152,6 @@ export async function runChecks(global: GlobalOptions): Promise<CheckResult[]> {
       name: 'AWS credentials',
       state: 'fail',
       detail: errorMessage(err),
-      fix: 'Pass --profile, set AWS_PROFILE, or run `aws sso login`.',
     });
     return results;
   }
