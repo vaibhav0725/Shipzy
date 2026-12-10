@@ -29,6 +29,14 @@ Open the address and sign in with GitHub.
 
 Run the deploy again with the full list: `shipzy dashboard --deploy --allow alice,bob`. A person removed from the list is refused on their next request.
 
+### Sign everyone out
+
+`shipzy dashboard --sign-out-all` replaces the secret that signs session cookies, so every open session stops working within 5 minutes. Use it when a laptop is lost or someone leaves; allowed people can sign in again with GitHub. To keep someone out for good, also take them off the list.
+
+### See who signed in
+
+`shipzy dashboard --sign-ins` lists sign-ins, refused attempts (someone not on the list), failed sign-ins, sign-outs and rate-limited addresses, with the GitHub username and address, for the last 7 days (`--days 14` for the full 14 days the log keeps).
+
 ### Remove it
 
 `shipzy dashboard --remove` deletes the stack and its job history. Your sites and projects are untouched.
@@ -61,10 +69,12 @@ A web page that can deploy and delete things deserves care, so here is exactly w
 - **Sign-in.** GitHub's OAuth flow proves who someone is, then only the listed usernames get a session. The GitHub access token is discarded straight away and no GitHub permissions are requested. The session is a signed, `Secure`, `HttpOnly` cookie that lasts 12 hours, and the allow-list is checked again on every request. Writes also require the request to come from the dashboard's own address.
 - **Narrow permissions.** The functions' roles can create no IAM roles, users or keys, cannot change the main stack, and can reach only shipzy's own buckets, routing table, build project, secrets, and the per-project and per-domain stacks. This is narrower than the CLI user's policy. They are also explicitly refused when asked to decrypt Parameter Store values, so your environment variable values stay unreadable to them.
 - **Where secrets travel.** Environment variable values you set in the dashboard pass through the job request to the worker (encrypted by AWS in transit and at rest) and are hidden from the log.
+- **Sign-in attempts are limited** to 30 per address in 10 minutes, then refused with a 429 for the rest of that window. Each running function counts on its own, so this slows a flood from one address down rather than stopping a distributed one.
+- **Every sign-in is recorded** in the web function's log (14 days), without tokens or cookies: see `--sign-ins` above.
 - **Signing out** ends the dashboard session. You stay signed in to GitHub itself, so signing in again does not ask for a password.
 
 What it does not have yet, and what to do about it:
 
-- **No rate limiting or firewall.** The address is public, so anyone can send it requests (they are refused unless signed in, but each request runs a function and costs a fraction of a cent). If that worries you, put the address behind your own CloudFront and a web application firewall.
+- **No firewall.** The address is public, so anyone can send it requests (they are refused unless signed in, but each request runs a function and costs a fraction of a cent). Sign-in attempts are rate limited per address, other requests are not. If that worries you, put the address behind your own CloudFront and a web application firewall.
 - **No independent security review.** Use GitHub two-factor authentication for everyone on the list: a stolen session of an allowed person can manage your projects, though not your AWS account.
 - **A beta.** Treat it as such, and look at the stack it creates in your account before you rely on it.

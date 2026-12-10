@@ -60,7 +60,14 @@ program
   .option('--allow <users>', 'with --deploy: the GitHub usernames allowed to sign in, comma-separated')
   .option('--configure', 'with a deployed dashboard: set the GitHub OAuth App it signs in with')
   .option('--remove', 'remove the dashboard from your AWS account')
-  .action((opts) => (opts.deploy || opts.configure || opts.remove ? dashboardHost(opts, globals()) : dashboard(opts, globals())));
+  .option('--sign-out-all', 'with a deployed dashboard: end every session (everyone signs in again)')
+  .option('--sign-ins', 'with a deployed dashboard: list recent sign-ins, refusals and sign-outs')
+  .option('--days <n>', 'with --sign-ins: how many days back (1 to 14)', '7')
+  .action((opts) =>
+    opts.deploy || opts.configure || opts.remove || opts.signOutAll || opts.signIns
+      ? dashboardHost(opts, globals())
+      : dashboard(opts, globals()),
+  );
 
 program
   .command('init')

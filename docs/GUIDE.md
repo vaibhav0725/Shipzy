@@ -764,8 +764,9 @@ you will pass it. AWS has no spending cap, so both only warn. Existing least-pri
 `<stack>-dashboard`: a web Lambda behind a Function URL (GitHub sign-in, only the listed usernames) and a worker Lambda
 that runs jobs in the background, with logs in a private S3 bucket for 14 days. `--configure` stores the GitHub OAuth
 App's id and secret in Secrets Manager; `--remove` deletes it. Its roles are narrower than the CLI user's policy (no IAM,
-no main-stack changes, no decryption of variable values). It cannot deploy local folders or take pasted tokens. It has no
-rate limiting and has had no independent security review. The website's "Dashboard in your AWS account" page is the full guide.
+no main-stack changes, no decryption of variable values). It cannot deploy local folders or take pasted tokens. `--sign-out-all` ends every
+session, `--sign-ins` lists recent sign-in activity, and sign-in attempts are rate limited per address. It has had no
+independent security review. The website's "Dashboard in your AWS account" page is the full guide.
 
 ---
 
@@ -907,7 +908,7 @@ table uses a pure-JavaScript implementation, so nothing native is installed or s
 | Custom domains: Route 53 automatic and manual DNS, side-by-side projects, removal | done, on a real delegated subdomain |
 | Pull request previews: wildcard domain, webhook, engine, comment, `previews` commands, dashboard tab | done, including a real pull request: open, push again, close |
 | Least-privilege IAM policy and limited-user script (`docs/iam/`) | done, checked with the policy simulator and a full run as a limited user |
-| Dashboard in your own AWS account (`shipzy dashboard --deploy`) | done; no rate limiting or independent security review yet |
+| Dashboard in your own AWS account (`shipzy dashboard --deploy`) | done; sign-in rate limit, sign-in log and sign-out-all; no independent security review yet |
 
 **Next (planned):**
 
