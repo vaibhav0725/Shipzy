@@ -1,0 +1,69 @@
+name: End-to-end (AWS)
+
+# Runs scripts/e2e/run.mjs against a real AWS account. Manual only: it creates and destroys a throwaway stack, costs a
+# few cents and takes 20 to 30 minutes. Never runs on pull requests, so code from a fork can never reach AWS.
+#
+# Setup (once): in a sandbox AWS account, create an IAM role that GitHub can assume through OIDC, limited to this
+# repository's main branch and the "e2e" environment, with the policy in docs/iam/shipzy-cli-policy.json. Then add
+# the role's ARN as the secret AWS_E2E_ROLE_ARN on the "e2e" environment. See docs/RELEASING.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 'Upgrade test: published version to start from (empty for a fresh install)'
+        required: false
+        default: ''
+      remote:
+        description: 'Also test a remote build in CodeBuild'
+        type: boolean
+        default: true
+      region:
+        description: 'AWS region'
+        default: us-east-1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: End-to-end on a throwaway stack
+    runs-on: ubuntu-latest
+    environment: e2e
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check the role is configured
+        env:
+          ROLE: ${{ secrets.AWS_E2E_ROLE_ARN }}
+        run: |
+          if [ -z "$ROLE" ]; then echo "::error::Set the AWS_E2E_ROLE_ARN secret on the e2e environment first."; exit 1; fi
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_E2E_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+      - run: npm ci
+      - run: npm run build
+      - name: Run
+        env:
+          FROM: ${{ inputs.from }}
+          REMOTE: ${{ inputs.remote }}
+          REGION: ${{ inputs.region }}
+        run: |
+          args=(--stack-name "DeployerE2e${GITHUB_RUN_ID}" --region "$REGION" --yes)
+          [ -n "$FROM" ] && args+=(--from "$FROM")
+          [ "$REMOTE" = "true" ] && args+=(--remote)
+          node scripts/e2e/run.mjs "${args[@]}"

@@ -19,7 +19,8 @@
     "lint": "oxlint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:iam": "node scripts/check-iam-copies.mjs"
+    "check:iam": "node scripts/check-iam-copies.mjs",
+    "e2e": "node scripts/e2e/run.mjs"
   },
   "devDependencies": {
     "aws-sdk-client-mock": "^4.1.0",
