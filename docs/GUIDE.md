@@ -222,7 +222,7 @@ The key is written straight into your local AWS profile and never printed. What 
 - CloudFront, CodeBuild, ACM, Route 53 records, and the `/deployer/` parameters and the stack's two secrets;
 - nothing else: not other buckets, not other IAM users or access keys, not other services.
 
-If you use a different stack name (`--stack-name Staging`), replace the `Deployer` prefix in the policy with it.
+The policy covers any stack whose name starts with `Deployer`, so a second stack works with it as long as its name does too (`--stack-name DeployerStaging`). For any other name, widen the `Deployer` and `deployer` prefixes in the policy yourself.
 The policy can create IAM roles named `Deployer*`; it cannot create users, access keys or attach anything other than the
 Lambda logging policy. A person holding it could still give such a role extra rights through an inline policy, so treat
 the key as sensitive and do not share it.
@@ -460,8 +460,8 @@ stack left in `DELETE_FAILED`.
 `--stack-name` makes an independent copy in the same account, for example a staging environment:
 
 ```sh
-shipzy --stack-name Staging init
-shipzy --stack-name Staging deploy ./my-react-app
+shipzy --stack-name DeployerStaging init
+shipzy --stack-name DeployerStaging deploy ./my-react-app
 ```
 
 ### 5.10 The local dashboard

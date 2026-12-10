@@ -109,7 +109,8 @@ Logs are kept for 14 days. CodeBuild's free tier is 100 build-minutes a month.
   Verified on a throwaway stack: nothing it created is left behind, including its secrets.
 
 ## More than one stack
-`--stack-name` creates an independent stack in the same account, for example a staging copy. Names that CDK would
+`--stack-name` creates an independent stack in the same account, for example a staging copy
+(`--stack-name DeployerStaging`). With the least-privilege IAM policy in `docs/iam/`, the name must start with `Deployer`. Names that CDK would
 otherwise derive from the construct path (the routing table, router function and origin access control) are made
 stack-specific, except for a stack called `Deployer`, which keeps its original names so existing installs are not
 replaced when they update.

@@ -39,6 +39,20 @@ jobs:
       - name: The CLI starts
         run: node apps/cli/dist/shipzy.mjs --version
 
+  audit:
+    # Fails on high or critical advisories in what ships to users (dependencies, not dev tools). Moderate ones are
+    # left to Dependabot.
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+
   node20:
     # package.json promises Node 20 or newer to people running the CLI. The test runner itself needs Node 22, so on
     # Node 20 only build and start the CLI.
