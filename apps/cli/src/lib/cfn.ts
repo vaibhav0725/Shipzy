@@ -6,12 +6,12 @@ import {
   DeleteStackCommand,
   DescribeStackEventsCommand,
   type Stack,
-  UpdateStackCommand,
   waitUntilStackCreateComplete,
   waitUntilStackDeleteComplete,
   waitUntilStackUpdateComplete,
 } from '@aws-sdk/client-cloudformation';
 import { cloudFormation, errorMessage, findStack } from './aws.js';
+import { updateThroughChangeSet } from './change-set.js';
 
 const MAX_WAIT_SECONDS = 1800;
 
@@ -80,7 +80,7 @@ export async function deployStack(opts: DeployStackOptions): Promise<{ stack: St
   } else {
     let stop = () => {};
     try {
-      await cfn.send(new UpdateStackCommand(common));
+      if (!(await updateThroughChangeSet(cfn, common))) throw new Error('No updates are to be performed.');
       stop = spinner(opts.label ?? `Updating ${opts.name}`);
       await waitOrExplain(cfn, opts.name, () =>
         waitUntilStackUpdateComplete({ client: cfn, maxWaitTime: MAX_WAIT_SECONDS }, { StackName: opts.name }),

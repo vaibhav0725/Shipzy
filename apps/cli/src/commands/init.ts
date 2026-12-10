@@ -6,7 +6,6 @@ import {
   type Stack,
   CreateStackCommand,
   DeleteStackCommand,
-  UpdateStackCommand,
   waitUntilStackCreateComplete,
   waitUntilStackDeleteComplete,
   waitUntilStackUpdateComplete,
@@ -15,9 +14,10 @@ import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { s3 } from '@shipzy/core';
 import { assetPath as asset } from '../lib/assets.js';
 import { paramsOf, waitOrExplain } from '../lib/cfn.js';
+import { updateThroughChangeSet } from '../lib/change-set.js';
 import { ask } from '../lib/prompt.js';
 import { stackNameNotice } from '../lib/stack-name.js';
-import { cloudFormation, engineKeyOf, errorMessage, findStack, GlobalOptions, readOutputs, whoAmI } from '../lib/aws.js';
+import { cloudFormation, engineKeyOf, findStack, GlobalOptions, readOutputs, whoAmI } from '../lib/aws.js';
 
 const MAX_WAIT_SECONDS = 1800;
 const BUILD_SCRIPT_KEY = 'scripts/build.sh';
@@ -189,12 +189,7 @@ async function applyStack(stackName: string, templateBody: string, engineKey: st
     return true;
   }
 
-  try {
-    await cfn.send(new UpdateStackCommand(common));
-  } catch (err) {
-    if (errorMessage(err).includes('No updates are to be performed')) return false;
-    throw err;
-  }
+  if (!(await updateThroughChangeSet(cfn, common))) return false;
   console.log(ui.step(`Updating stack ${ui.name(`"${stackName}"`)}...`));
   const stop = spinner(`Updating ${stackName}`);
   try {
