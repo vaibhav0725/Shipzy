@@ -19,9 +19,12 @@
     "lint": "oxlint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:iam": "node scripts/check-iam-copies.mjs"
+    "check:iam": "node scripts/check-iam-copies.mjs",
+    "changeset": "changeset"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "aws-sdk-client-mock": "^4.1.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",

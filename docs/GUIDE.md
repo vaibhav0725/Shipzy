@@ -201,10 +201,8 @@ run `npm unlink -g shipzy`. Inside the repository you can also run it as `npm ru
 **Installing without the repository.** `npm pack` in `apps/cli` produces a ~0.9 MB tarball that installs with
 `npm install -g <tarball>` and has no dependencies: the CLI, the stack template, the Lambda code and the build script
 are all inside it. The local dashboard is **not** in it: it is a separate, optional package (~16 MB download, ~50 MB
-installed) that `shipzy dashboard` offers to download the first time you ask for it (see section 5.10). Both have been
-tested from a clean install. The packages are marked `private` for now, because the final package name has not been
-chosen; once it is, removing that flag and running `npm publish` for each (section 12) makes
-`npm install -g <name>` work for anyone.
+installed) that `shipzy dashboard` offers to download the first time you ask for it (see section 5.10). Both are on npm
+as `shipzy` and `shipzy-dashboard` (beta for now: `npm install -g shipzy@beta`).
 
 #### Least-privilege access (recommended)
 
@@ -866,15 +864,13 @@ The CLI ships the template, engine zip and build script as assets, and `init` up
 needs no `cdk bootstrap`. The published package has no runtime dependencies: AWS request signing for the routing
 table uses a pure-JavaScript implementation, so nothing native is installed or shipped to Lambda.
 
-**Publishing (two packages).** Both are built by `npm run build`.
-- The CLI: `npm pack -w apps/cli` (~0.9 MB: the bundled `dist/shipzy.mjs` plus the template, engine zip and build
-  script; `assets/dashboard` is excluded).
-- The dashboard: `cd apps/dashboard/dist-package && npm pack` (~16 MB). It is the Next.js standalone server with every
-  `node_modules` folder renamed `_nm`, because npm never packs a folder with that name; the CLI renames them back when
-  it installs the package. Its version must equal the CLI's.
-- Both are `private` until a package name is chosen. The CLI finds the dashboard package's name from
-  `apps/dashboard/package.json`, so renaming it there is enough. To test an install before publishing, set
-  `SHIPZY_DASHBOARD_PACKAGE=<path to the tarball>`.
+**Publishing (two packages).** `shipzy` (the CLI) and `shipzy-dashboard` are released together with the same version,
+only by the release workflow, with npm provenance. Pull requests add a changeset (`npm run changeset`); the workflow
+turns them into a version pull request, and merging that publishes. See [RELEASING.md](RELEASING.md) for the channels
+(`beta`, `rc`, `latest`) and the release checklist. To check what would be packed: `npm pack -w apps/cli` (the bundled
+CLI plus the template, engine zip and build script) and `cd apps/dashboard/dist-package && npm pack` (the Next.js
+standalone server with every `node_modules` folder renamed `_nm`, which the CLI renames back when it installs it). To
+test an install before publishing, set `SHIPZY_DASHBOARD_PACKAGE=<path to the tarball>`.
 
 **Conventions worth knowing**
 

@@ -29,6 +29,11 @@ npm run check:iam
 npm test
 ```
 
+If your change affects people who install shipzy (the CLI, the dashboard, the stack or the docs they read), add a
+changeset: run `npm run changeset`, pick the packages (`shipzy` and `shipzy-dashboard` always release together), the
+kind of change, and write one line for the changelog. Changes to tests, CI or the website alone do not need one. See
+[docs/RELEASING.md](docs/RELEASING.md).
+
 ## How the repository fits together
 
 - `packages/core`: everything the CLI and the Lambdas both do (routing table, deployment history, pruning). Put shared
