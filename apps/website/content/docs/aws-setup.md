@@ -45,7 +45,7 @@ What the policy allows, in words:
 - read-only CloudWatch usage numbers (for `shipzy cost`) and a budget named `Deployer*` (for the spending alert);
 - nothing else: not your other buckets, not other IAM users or access keys, not other services.
 
-If you use a different stack name (`--stack-name Staging`), replace the `Deployer` prefix in the policy with it.
+The policy covers any stack whose name starts with `Deployer`, so a second stack works with it as long as its name does too (`--stack-name DeployerStaging`). For any other name, widen the `Deployer` and `deployer` prefixes in the policy yourself.
 
 > **A limit worth knowing.** The policy can create IAM roles named for the stack. Someone holding that key could attach extra rights to such a role, so treat the key as sensitive and do not share it.
 
@@ -77,8 +77,8 @@ The names `Deployer`, `Deployer*` and `/deployer/` are internal labels from befo
 `--stack-name` lets you keep independent stacks in one account, for example a staging copy:
 
 ```sh
-shipzy --stack-name Staging init
-shipzy --stack-name Staging deploy ./my-app --project my-app
+shipzy --stack-name DeployerStaging init
+shipzy --stack-name DeployerStaging deploy ./my-app --project my-app
 ```
 
 ## Removing everything

@@ -3,6 +3,7 @@ import * as dns from 'node:dns';
 import * as net from 'node:net';
 import { Command } from 'commander';
 import { configureEnv, errorMessage, GlobalOptions } from './lib/aws.js';
+import { permissionHint } from './lib/stack-name.js';
 import { uiErr } from './lib/ui.js';
 import { builds } from './commands/builds.js';
 import { dashboard } from './commands/dashboard.js';
@@ -277,6 +278,7 @@ program
   .parseAsync()
   .then(() => process.exit(process.exitCode ?? 0))
   .catch((err) => {
-    console.error(`${uiErr.red(uiErr.bold('Error:'))} ${errorMessage(err)}`);
+    const message = errorMessage(err);
+    console.error(`${uiErr.red(uiErr.bold('Error:'))} ${message}${permissionHint(program.opts<GlobalOptions>().stackName, message)}`);
     process.exit(1);
   });

@@ -16,6 +16,7 @@ import { s3 } from '@shipzy/core';
 import { assetPath as asset } from '../lib/assets.js';
 import { paramsOf, waitOrExplain } from '../lib/cfn.js';
 import { ask } from '../lib/prompt.js';
+import { stackNameNotice } from '../lib/stack-name.js';
 import { cloudFormation, engineKeyOf, errorMessage, findStack, GlobalOptions, readOutputs, whoAmI } from '../lib/aws.js';
 
 const MAX_WAIT_SECONDS = 1800;
@@ -63,6 +64,8 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
   if (me.arn.endsWith(':root')) {
     console.warn(`${uiErr.yellow(uiErr.bold('Warning:'))} you are using root credentials. Prefer an IAM user or SSO profile.`);
   }
+  const nameNotice = stackNameNotice(opts.stackName);
+  if (nameNotice) console.warn(`${uiErr.yellow(uiErr.bold('Note:'))} ${nameNotice}`);
 
   for (const name of ['template.json', 'engine.zip', 'build.sh', 'not-found.html']) {
     if (!fs.existsSync(asset(name))) throw new Error(`${name} is missing; run \`npm run build\` at the repo root.`);
