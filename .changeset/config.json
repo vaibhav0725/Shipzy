@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.0/schema.json",
+  "changelog": ["@changesets/changelog-github", { "repo": "vaibhav0725/Shipzy" }],
+  "commit": false,
+  "fixed": [["shipzy", "shipzy-dashboard"]],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "privatePackages": { "version": false, "tag": false },
+  "ignore": []
+}

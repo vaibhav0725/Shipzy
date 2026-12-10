@@ -1,0 +1,90 @@
+name: Release
+
+# Every push to main:
+# 1. If there are changesets (.changeset/*.md), opens or updates a "Version packages" pull request that bumps the
+#    versions and writes the changelogs. Merging that pull request is how a release is approved.
+# 2. If there are none and the CLI's version is not on npm yet, builds, tests and publishes both packages from this
+#    workflow with npm provenance, under the channel the version names (beta, rc or latest).
+#
+# Publishing uses npm trusted publishing (OIDC), so no npm token is stored in GitHub. Each package must list this
+# repository, this workflow file (release.yml) and the environment "npm" as a trusted publisher on npmjs.com.
+# See docs/RELEASING.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  version:
+    name: Version pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      pending: ${{ steps.changesets.outputs.hasChangesets }}
+      unpublished: ${{ steps.npm.outputs.unpublished }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Open or update the version pull request
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: npx changeset version
+          title: 'Release: version packages'
+          commit: 'Version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Is this version on npm yet?
+        id: npm
+        run: echo "unpublished=$(node scripts/release/is-unpublished.mjs)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish to npm
+    needs: version
+    if: needs.version.outputs.pending == 'false' && needs.version.outputs.unpublished == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write # push the release tags and create the GitHub release
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: npm 11.5.1 or newer (needed for trusted publishing)
+        run: npm install -g npm@^11.5.1 && npm --version
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check:iam
+      - run: npm test
+      - name: The CLI starts
+        run: node apps/cli/dist/shipzy.mjs --version
+      - name: Publish, tag and create the GitHub release
+        uses: changesets/action@v1
+        with:
+          publish: node scripts/release/publish.mjs
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
