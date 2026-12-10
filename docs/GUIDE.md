@@ -572,6 +572,9 @@ Global options, accepted by every command:
 ### `init`
 Creates or updates the stack, uploads the engine code and build script, and installs them. Safe to rerun.
 If a first attempt failed and rolled back, `init` removes the failed stack and retries.
+`--alerts <email>` (or `off`) adds CloudWatch alarms for failed builds and engine or webhook errors, emailed through SNS.
+Updates go through a change set and stop before replacing or removing a resource that holds live state unless
+`SHIPZY_ALLOW_REPLACEMENT=1` is set. `init` records the CLI version on the stack, and other commands warn on a mismatch.
 
 ### `deploy <dir>`
 | Option | Meaning |
@@ -584,6 +587,11 @@ If a first attempt failed and rolled back, `init` removes the failed stack and r
 | `--install-command <cmd>` | Replace the install step |
 | `--build-command <cmd>` | Replace the build step |
 | `--keep <n>` | Deployments to retain per project (live ones are always kept). Default 10 |
+
+### `doctor`
+Checks Node.js, AWS credentials, the region, the stack name, the stack's state, the CLI and stack versions, remote
+builds, the stored GitHub token's scopes, and DNS and HTTPS for the CloudFront address. Read-only. `--json` for
+scripts; exits `1` when a check fails.
 
 ### `list` (alias `ls`)
 No options: a table of all projects. `-p, --project <name>` lists one project's deployments. `--json` for scripts.
@@ -738,6 +746,7 @@ or, outside a git repository, a directory walk using the root `.gitignore`. Thes
 | Per project, created by its first deploy: a CloudFormation stack `<stack>-site-<project>` with one CloudFront distribution (the project's own `dxxxx.cloudfront.net` address) | One project's address |
 | Per custom domain, created by `domain add`: a CloudFormation stack `<stack>-domain-<host>` with one CloudFront distribution, an ACM certificate (`us-east-1`), and Route 53 records if you have a zone | One hostname with HTTPS |
 | 3 CloudWatch log groups | Kept for 14 days |
+| Optional, with `init --alerts`: an SNS topic and 3 CloudWatch alarms | Email you when a build fails or the engine or webhook errors |
 | 3 IAM roles (+ policies) | See below |
 
 **The three IAM roles are scoped to this stack's own resources:**
@@ -819,10 +828,10 @@ independent security review. The website's "Dashboard in your AWS account" page 
   sent when cloning. One token serves a whole stack.
 - **Rollback reaches back 10 deployments by default** (`--keep` changes that).
 - **Routing changes take about 30 seconds** to reach every edge location, not zero.
-- **No automated test suite.** The system was verified by running every feature against a real AWS account, including
-  failure cases and a full create and destroy of a throwaway stack. Adding automated tests is future work.
+- **No automated end-to-end tests yet.** Unit tests run on every change; the system was also verified by running every
+  feature against a real AWS account, including failure cases and a full create and destroy of a throwaway stack.
 - Not yet exercised: replacing a hostname that another distribution already holds (the error message is written but
-  was never triggered for real), updating an existing domain stack (there is no change-set preview for domain stacks, unlike `init`), and registering the webhook on a repository owned by
+  was never triggered for real), updating an existing domain stack in place (it is previewed through a change set and stops before replacing live resources), and registering the webhook on a repository owned by
   a GitHub organization (which may need an owner to approve the token).
 
 ---
@@ -847,6 +856,9 @@ independent security review. The website's "Dashboard in your AWS account" page 
 | `domain verify` says DNS does not reach the distribution | The hostname's CNAME or alias is missing or still propagating. Compare with the record `domain add` printed. |
 | Visitors get a plain-text "No deployment is live for …" | The hostname has no route. Deploy to it, or roll back to a recorded deployment. |
 | A site still shows the old version | Routing changes take about 30 seconds to reach every location. |
+| `Stopped before updating <stack>: the update would …` | The update would replace or remove a resource that holds live state, so nothing was changed. Check the release notes, then rerun with `SHIPZY_ALLOW_REPLACEMENT=1` if it is intended. |
+| `Stack … was last updated by shipzy X; this is Y` | Run `shipzy init` to update the stack, or update the CLI if the stack is newer. |
+| Not sure what is wrong | Run `shipzy doctor`. |
 | `init` fails, or the stack shows `ROLLBACK_COMPLETE` | Rerun `init`: it removes the failed stack and tries again, and prints the resource that actually failed. |
 | `Unknown option` after pasting `--stack-name` from a shell variable in zsh | zsh does not split unquoted variables into words. Write the option out in full. |
 

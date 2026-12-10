@@ -29,8 +29,15 @@ Creates or updates the stack, uploads the engine code and build script, and inst
 |---|---|
 | `--budget <usd>` | Email me when the month is heading past this amount. `off` removes the alert |
 | `--budget-email <email>` | Where the alert goes (asked for if you leave it out) |
+| `--alerts <email>` | Email me when a build fails or the engine or webhook errors. `off` removes the alarms |
 
 The first time you run `init` in a terminal it offers a spending alert; press Enter to skip. The alert is an AWS Budget for the whole account that emails at 80% and 100% of the amount and when AWS forecasts you will pass it. AWS has no spending cap, so it warns and does not stop anything. Later runs keep it as it is unless you pass `--budget` again.
+
+`--alerts` creates an SNS topic and three CloudWatch alarms (failed builds, engine errors, webhook errors). AWS emails you once to confirm the subscription; nothing arrives until you click the link. Later runs keep the setting unless you pass `--alerts` again.
+
+`init` updates an existing stack through a CloudFormation change set and stops, changing nothing, if the update would replace or remove a resource that holds live state (the distribution, routing table, router, buckets, secrets, certificates or DNS records). Set `SHIPZY_ALLOW_REPLACEMENT=1` to go ahead anyway. The same check guards project address and custom-domain stacks.
+
+`init` records its version on the stack. When a later command runs with a different CLI version it prints a one-line warning saying which side to update.
 
 ## `deploy [dir]`
 
@@ -54,6 +61,10 @@ No options: a table of all projects. `-p, --project <name>` lists one project's 
 ## `status`
 
 The account, region, stack state, bucket, CloudFront URL, build setup, webhook URL, number of GitHub-connected projects, the last build, and totals. `--json` for scripts.
+
+## `doctor`
+
+Checks what most often breaks a deploy and says how to fix each problem: the Node.js version, AWS credentials (and a warning for root credentials), the region, the stack name against the shipped IAM policy, the stack's state, whether the CLI and stack versions match, whether remote builds are installed, the stored GitHub token (classic tokens are checked for the `repo` and `admin:repo_hook` scopes), DNS for the CloudFront address over IPv4 and IPv6, and an HTTPS request to it. It only reads. `--json` for scripts. Exits `1` when a check fails.
 
 ## `cost`
 
@@ -153,6 +164,7 @@ Removes GitHub webhooks, custom domains and project addresses, empties both buck
 | `AWS_PROFILE`, `AWS_REGION` | Which credentials and region to use |
 | `GITHUB_TOKEN` | A GitHub token for `github connect`, instead of the hidden prompt |
 | `NO_COLOR`, `FORCE_COLOR` | Switch colour off, or force it on |
+| `SHIPZY_ALLOW_REPLACEMENT` | Set to `1` to let a stack update replace or remove a resource that holds live state |
 | `SHIPZY_GITHUB_CLIENT_ID` | A GitHub OAuth App client ID for the dashboard's "Connect GitHub" (it can also be saved from the dashboard) |
 
 ## Exit codes

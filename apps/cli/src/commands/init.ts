@@ -6,7 +6,6 @@ import {
   type Stack,
   CreateStackCommand,
   DeleteStackCommand,
-  UpdateStackCommand,
   waitUntilStackCreateComplete,
   waitUntilStackDeleteComplete,
   waitUntilStackUpdateComplete,
@@ -15,9 +14,11 @@ import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { s3 } from '@shipzy/core';
 import { assetPath as asset } from '../lib/assets.js';
 import { paramsOf, waitOrExplain } from '../lib/cfn.js';
+import { updateThroughChangeSet } from '../lib/change-set.js';
+import { CLI_VERSION } from '../lib/version.js';
 import { ask } from '../lib/prompt.js';
 import { stackNameNotice } from '../lib/stack-name.js';
-import { cloudFormation, engineKeyOf, errorMessage, findStack, GlobalOptions, readOutputs, whoAmI } from '../lib/aws.js';
+import { cloudFormation, engineKeyOf, findStack, GlobalOptions, readOutputs, whoAmI } from '../lib/aws.js';
 
 const MAX_WAIT_SECONDS = 1800;
 const BUILD_SCRIPT_KEY = 'scripts/build.sh';
@@ -26,6 +27,8 @@ export interface InitOptions {
   /** monthly spending alert in USD, or "off" */
   budget?: string;
   budgetEmail?: string;
+  /** email for failure alerts, or "off" */
+  alerts?: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,6 +58,15 @@ async function wantedBudget(opts: InitOptions, existing: Stack | undefined): Pro
   if (!email && process.stdin.isTTY) email = await ask('Email for the alert: ');
   if (!EMAIL.test(email)) throw new Error('A spending alert needs an email address: --budget-email you@example.com');
   return { limit, email };
+}
+
+/** The failure-alert address to set: undefined keeps what the stack has, "" turns alerts off. */
+export function wantedAlerts(opts: InitOptions): string | undefined {
+  const raw = opts.alerts?.trim();
+  if (raw === undefined) return undefined;
+  if (/^(off|none)$/i.test(raw)) return '';
+  if (!EMAIL.test(raw)) throw new Error(`"${raw}" is not an email address (for example: --alerts you@example.com, or --alerts off).`);
+  return raw;
 }
 
 export async function init(global: GlobalOptions, flags: InitOptions = {}): Promise<void> {
@@ -91,7 +103,8 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
     stack = undefined;
   }
   const budget = await wantedBudget(flags, stack);
-  const changed = await applyStack(opts.stackName, templateBody, stack ? (engineKeyOf(stack) ?? '') : '', !stack, budget);
+  const alertEmail = wantedAlerts(flags);
+  const changed = await applyStack(opts.stackName, templateBody, stack ? (engineKeyOf(stack) ?? '') : '', !stack, budget, alertEmail);
   stack = (await findStack(opts.stackName))!;
   const out = readOutputs(stack);
   if (!out.buildsBucket) throw new Error('Stack has no Builds bucket after the update; this is a bug.');
@@ -144,7 +157,7 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
   // 3. Point the stack's Lambda functions at it.
   if (engineKeyOf(stack) !== engineKey) {
     console.log(ui.step('Installing the engine...'));
-    await applyStack(opts.stackName, templateBody, engineKey, false, budget);
+    await applyStack(opts.stackName, templateBody, engineKey, false, budget, alertEmail);
   } else if (!changed) {
     console.log(ui.ok('Already up to date.'));
   }
@@ -153,18 +166,32 @@ export async function init(global: GlobalOptions, flags: InitOptions = {}): Prom
 }
 
 /** Creates or updates the stack with the given engine key. Returns false when nothing needed changing. */
-async function applyStack(stackName: string, templateBody: string, engineKey: string, create: boolean, budget?: Budget): Promise<boolean> {
+async function applyStack(
+  stackName: string,
+  templateBody: string,
+  engineKey: string,
+  create: boolean,
+  budget?: Budget,
+  alertEmail?: string,
+): Promise<boolean> {
   const cfn = cloudFormation();
-  const parameters: Parameter[] = [{ ParameterKey: 'EngineKey', ParameterValue: engineKey }];
+  const parameters: Parameter[] = [
+    { ParameterKey: 'EngineKey', ParameterValue: engineKey },
+    { ParameterKey: 'ShipzyVersion', ParameterValue: CLI_VERSION },
+  ];
   if (budget) {
     parameters.push(
       { ParameterKey: 'BudgetLimit', ParameterValue: String(budget.limit) },
       { ParameterKey: 'BudgetEmail', ParameterValue: budget.email },
     );
-  } else if (!create) {
-    // Keep the alert as it is. A stack made before alerts existed has no such parameter to reuse, so it takes the default.
+  }
+  if (alertEmail !== undefined) parameters.push({ ParameterKey: 'AlertEmail', ParameterValue: alertEmail });
+  if (!create) {
+    // Keep what was not asked to change. A stack made before a setting existed has no such parameter to reuse, so it
+    // takes the default.
     const existing = await findStack(stackName);
-    for (const key of ['BudgetLimit', 'BudgetEmail']) {
+    const keep = [...(budget ? [] : ['BudgetLimit', 'BudgetEmail']), ...(alertEmail !== undefined ? [] : ['AlertEmail'])];
+    for (const key of keep) {
       if (existing?.Parameters?.some((p) => p.ParameterKey === key)) parameters.push({ ParameterKey: key, UsePreviousValue: true });
     }
   }
@@ -189,12 +216,7 @@ async function applyStack(stackName: string, templateBody: string, engineKey: st
     return true;
   }
 
-  try {
-    await cfn.send(new UpdateStackCommand(common));
-  } catch (err) {
-    if (errorMessage(err).includes('No updates are to be performed')) return false;
-    throw err;
-  }
+  if (!(await updateThroughChangeSet(cfn, common))) return false;
   console.log(ui.step(`Updating stack ${ui.name(`"${stackName}"`)}...`));
   const stop = spinner(`Updating ${stackName}`);
   try {

@@ -3,6 +3,8 @@ import * as cdk from 'aws-cdk-lib';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as sns from 'aws-cdk-lib/aws-sns';
 import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
@@ -106,6 +108,13 @@ export class ShipzyStack extends cdk.Stack {
 
     // The Lambda code is a zip in the Builds bucket, uploaded by `shipzy init` after the bucket
     // exists, so the stack needs no `cdk bootstrap` and no asset publishing.
+    // Which shipzy version last ran `init` on this stack. Nothing uses it: the CLI reads it back to warn when it and
+    // the stack are out of step (apps/cli/src/lib/version.ts).
+    new cdk.CfnParameter(this, 'ShipzyVersion', {
+      type: 'String',
+      default: '',
+      description: 'The shipzy version that last updated this stack; set by `shipzy init`',
+    });
     const engineKey = new cdk.CfnParameter(this, 'EngineKey', {
       type: 'String',
       default: '',
@@ -292,6 +301,80 @@ export class ShipzyStack extends cdk.Stack {
       notificationsWithSubscribers: [alert('ACTUAL', 80), alert('ACTUAL', 100), alert('FORECASTED', 100)],
     });
     budget.cfnOptions.condition = hasBudget;
+
+    // ---- Failure alerts: optional emails when a deploy, the engine or the GitHub webhook fails ----
+
+    const alertEmail = new cdk.CfnParameter(this, 'AlertEmail', {
+      type: 'String',
+      default: '',
+      description:
+        'Where failure alerts are emailed (failed builds, engine and webhook errors); empty means none. Set by `shipzy init --alerts`',
+    });
+    const hasAlerts = new cdk.CfnCondition(this, 'HasAlerts', {
+      expression: cdk.Fn.conditionNot(cdk.Fn.conditionEquals(alertEmail.valueAsString, '')),
+    });
+    // Named after the stack, so the CLI user's IAM policy (Deployer*) covers them.
+    const alertTopic = new sns.CfnTopic(this, 'AlertTopic', {
+      topicName: cdk.Fn.sub('${AWS::StackName}-alerts'),
+      displayName: 'shipzy alerts',
+    });
+    alertTopic.cfnOptions.condition = hasAlerts;
+    const alertSubscription = new sns.CfnSubscription(this, 'AlertSubscription', {
+      topicArn: alertTopic.ref,
+      protocol: 'email',
+      endpoint: alertEmail.valueAsString,
+    });
+    alertSubscription.cfnOptions.condition = hasAlerts;
+    const alarm = (
+      id: string,
+      suffix: string,
+      description: string,
+      namespace: string,
+      metricName: string,
+      dimension: cloudwatch.CfnAlarm.DimensionProperty,
+    ) => {
+      const a = new cloudwatch.CfnAlarm(this, id, {
+        alarmName: cdk.Fn.sub('${AWS::StackName}-' + suffix),
+        alarmDescription: description,
+        namespace,
+        metricName,
+        dimensions: [dimension],
+        statistic: 'Sum',
+        period: 300,
+        evaluationPeriods: 1,
+        threshold: 1,
+        comparisonOperator: 'GreaterThanOrEqualToThreshold',
+        treatMissingData: 'notBreaching',
+        alarmActions: [alertTopic.ref],
+      });
+      a.cfnOptions.condition = hasAlerts;
+    };
+    alarm(
+      'BuildFailuresAlarm',
+      'build-failures',
+      'A remote, GitHub or preview build failed. See: shipzy builds',
+      'AWS/CodeBuild',
+      'FailedBuilds',
+      {
+        name: 'ProjectName',
+        value: project.projectName,
+      },
+    );
+    alarm(
+      'EngineErrorsAlarm',
+      'engine-errors',
+      'The engine (promote, previews) failed. See its log in CloudWatch.',
+      'AWS/Lambda',
+      'Errors',
+      {
+        name: 'FunctionName',
+        value: engine.functionName,
+      },
+    );
+    alarm('WebhookErrorsAlarm', 'webhook-errors', 'The GitHub webhook failed: a push may not have deployed.', 'AWS/Lambda', 'Errors', {
+      name: 'FunctionName',
+      value: webhook.functionName,
+    });
 
     new cdk.CfnOutput(this, 'BucketName', { value: bucket.bucketName });
     new cdk.CfnOutput(this, 'DistributionId', { value: distribution.distributionId });

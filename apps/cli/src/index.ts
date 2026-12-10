@@ -4,6 +4,7 @@ import * as net from 'node:net';
 import { Command } from 'commander';
 import { configureEnv, errorMessage, GlobalOptions } from './lib/aws.js';
 import { permissionHint } from './lib/stack-name.js';
+import { CLI_VERSION } from './lib/version.js';
 import { uiErr } from './lib/ui.js';
 import { builds } from './commands/builds.js';
 import { dashboard } from './commands/dashboard.js';
@@ -23,6 +24,7 @@ import { rollback } from './commands/rollback.js';
 import { cost } from './commands/cost.js';
 import { dashboardHost } from './commands/dashboard-host.js';
 import { status } from './commands/status.js';
+import { doctor } from './commands/doctor.js';
 import { DEFAULT_GRACE_MINUTES, DEFAULT_KEEP } from '@shipzy/core';
 
 // Some networks advertise IPv6 but drop it, and Node's connection racing then stalls AWS
@@ -31,12 +33,9 @@ import { DEFAULT_GRACE_MINUTES, DEFAULT_KEEP } from '@shipzy/core';
 dns.setDefaultResultOrder('ipv4first');
 net.setDefaultAutoSelectFamily(false);
 
-// Injected by the bundler; plain `tsc` builds (and tests) have no value for it.
-declare const __SHIPZY_VERSION__: string | undefined;
-
 const program = new Command()
   .name('shipzy')
-  .version(typeof __SHIPZY_VERSION__ === 'undefined' ? 'dev' : __SHIPZY_VERSION__)
+  .version(CLI_VERSION)
   .description('Deploy static React and Next.js sites to your own AWS account (S3 + CloudFront)')
   .option('--profile <name>', 'AWS profile to use')
   .option('--region <region>', 'AWS region (default: AWS_REGION or us-east-1)')
@@ -74,6 +73,7 @@ program
   .description('Create or update the AWS stack')
   .option('--budget <usd>', 'email me when the month is heading past this amount in USD ("off" removes the alert)')
   .option('--budget-email <email>', 'where the spending alert is sent')
+  .option('--alerts <email>', 'email me when a build, the engine or the GitHub webhook fails ("off" removes the alerts)')
   .action((opts) => init(globals(), opts));
 
 program
@@ -116,6 +116,12 @@ program
   .description('Show the account, stack, CloudFront URL and totals')
   .option('--json', 'machine-readable output')
   .action((opts) => status(opts, globals()));
+
+program
+  .command('doctor')
+  .description('Check credentials, the stack, versions, the GitHub token and the network, and say how to fix what fails')
+  .option('--json', 'machine-readable output')
+  .action((opts) => doctor(opts, globals()));
 
 program
   .command('cost')

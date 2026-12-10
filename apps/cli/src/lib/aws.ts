@@ -1,5 +1,6 @@
 import { CloudFormationClient, DescribeStacksCommand } from '@aws-sdk/client-cloudformation';
 import { GetCallerIdentityCommand, STSClient } from '@aws-sdk/client-sts';
+import { warnOnVersionMismatch } from './version.js';
 
 export interface GlobalOptions {
   profile?: string;
@@ -88,6 +89,7 @@ export function engineKeyOf(stack: { Parameters?: { ParameterKey?: string; Param
 export async function getOutputs(stackName: string, alsoAllow: string[] = []): Promise<StackOutputs> {
   const stack = await findStack(stackName);
   if (!stack) throw new Error(`Stack "${stackName}" not found. Run \`shipzy init\` first.`);
+  warnOnVersionMismatch(stack, stackName);
   if (!OK_STATUSES.has(stack.StackStatus ?? '') && !alsoAllow.includes(stack.StackStatus ?? '')) {
     throw new Error(`Stack "${stackName}" is in state ${stack.StackStatus}; wait for it or fix it first.`);
   }
