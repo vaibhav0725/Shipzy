@@ -19,8 +19,9 @@ few days. Once a fix is released we will credit you in the advisory, unless you 
 - The dashboard, both local (`shipzy dashboard`) and in your AWS account (`shipzy dashboard --deploy`).
 - The published IAM policy and setup script in `docs/iam/`.
 
-Code that your own projects run during a build is out of scope: CodeBuild runs it with the build role's permissions by
-design (see the security model in [docs/GUIDE.md](docs/GUIDE.md#9-security-model)).
+A project's own build code runs without AWS credentials (see the security model in
+[docs/GUIDE.md](docs/GUIDE.md#9-security-model)). A way for build code, an install script or a pull request to reach
+AWS, another project or the routing engine anyway is in scope.
 
 ## Supported versions
 
