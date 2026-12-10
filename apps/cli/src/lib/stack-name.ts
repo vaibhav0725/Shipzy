@@ -20,9 +20,20 @@ export function stackNameNotice(stackName: string): string | undefined {
   );
 }
 
-/** Extra advice for a failed command: only when it was refused permission and the stack name is the likely reason. */
+// Actions added to the shipped policy after the first release: refusing one of these means the policy is out of date.
+const NEWER_PERMISSIONS =
+  /\b(sns:|cloudwatch:(PutMetricAlarm|DeleteAlarms|DescribeAlarms|TagResource)|cloudformation:(Create|Describe|Execute|Delete)ChangeSet)/i;
+
+/** Extra advice for a failed command that was refused permission: an out-of-date policy, or a stack name it does not cover. */
 export function permissionHint(stackName: string, message: string): string {
-  if (coveredByPolicy(stackName) || !isPermissionError(message)) return '';
+  if (!isPermissionError(message)) return '';
+  if (coveredByPolicy(stackName) && NEWER_PERMISSIONS.test(message)) {
+    return (
+      `\n\nYour IAM policy is older than this version of shipzy, which needs a few new permissions. Update it from ` +
+      `docs/iam/shipzy-cli-policy.json, or re-run docs/iam/create-limited-user.sh with an administrator profile.`
+    );
+  }
+  if (coveredByPolicy(stackName)) return '';
   return (
     `\n\nThis may be the stack name: the IAM policy that comes with shipzy only allows stacks whose names start with ` +
     `"${POLICY_PREFIX}". Try --stack-name ${POLICY_PREFIX}${capitalise(stackName)}, or widen the policy.`
