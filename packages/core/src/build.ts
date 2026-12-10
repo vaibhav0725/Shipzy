@@ -45,6 +45,9 @@ export function buildEnvironment(req: BuildRequest): BuildEnvironmentVariable[] 
     ['INSTALL_COMMAND', req.installCommand],
     ['BUILD_COMMAND', req.buildCommand],
     ['DEPLOY_PREVIEW_PR', req.preview === undefined ? undefined : String(req.preview.pr)],
+    // Which of the variables below belong to the project: the build script passes only these (and no AWS
+    // credentials) to the project's own install and build commands.
+    ['DEPLOY_ENV_NAMES', req.env?.length ? req.env.map((v) => v.name).join(',') : undefined],
   ];
   const plain = vars
     .filter((v): v is [string, string] => !!v[1])
