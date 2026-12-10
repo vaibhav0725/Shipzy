@@ -10,7 +10,7 @@ shipzy is an **early preview**. Everything below is as accurate as we can make i
 ## What it does not do yet
 
 - **Static sites only.** Vite, Create React App and static Next.js exports. Server-rendered Next.js (API routes, middleware, per-request rendering), servers and long-running processes are not supported.
-- **The hosted dashboard is new.** It can run in your own AWS account behind a GitHub sign-in ([how](/docs/hosted-dashboard)), but it has no rate limiting or firewall and has had no independent security review. A dashboard that we run for you does not exist, by design.
+- **The hosted dashboard is new.** It can run in your own AWS account behind a GitHub sign-in ([how](/docs/hosted-dashboard)), but it has no firewall (only sign-in attempts are rate limited) and has had no independent security review. A dashboard that we run for you does not exist, by design.
 - **One cloud.** shipzy targets AWS only.
 
 ## Limits

@@ -109,6 +109,8 @@ Removes GitHub webhooks, custom domains and project addresses, empties both buck
 | `--allow <users>` | With `--deploy`: the GitHub usernames allowed to sign in, comma-separated |
 | `--configure` | Set the GitHub OAuth App a deployed dashboard signs in with |
 | `--remove` | Remove the deployed dashboard from your AWS account |
+| `--sign-out-all` | End every session on the deployed dashboard (within 5 minutes) |
+| `--sign-ins [--days <n>]` | List recent sign-ins, refusals, failures and sign-outs on the deployed dashboard (default 7 days, up to 14) |
 | `--demo` | Run on sample data, without reading or changing anything in AWS |
 
 ## `domain`

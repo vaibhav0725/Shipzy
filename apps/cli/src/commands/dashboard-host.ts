@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { CloudWatchLogsClient, FilterLogEventsCommand } from '@aws-sdk/client-cloudwatch-logs';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { HeadObjectCommand, ListObjectsV2Command, DeleteObjectsCommand, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -19,6 +20,12 @@ export interface HostOptions {
   deploy?: boolean;
   configure?: boolean;
   remove?: boolean;
+  /** end every session: a new session secret */
+  signOutAll?: boolean;
+  /** list recent sign-in attempts */
+  signIns?: boolean;
+  /** with signIns: how many days back */
+  days?: string;
   /** comma-separated GitHub usernames */
   allow?: string;
 }
@@ -76,6 +83,8 @@ function buildPackage(serverFile: string): Buffer {
 
 export async function dashboardHost(opts: HostOptions, global: GlobalOptions): Promise<void> {
   if (opts.remove) return remove(global);
+  if (opts.signOutAll) return signOutAll(global);
+  if (opts.signIns) return signIns(global, opts.days);
   if (opts.configure && !opts.deploy) return configure(global);
   return deploy(opts, global);
 }
@@ -194,4 +203,75 @@ async function remove(global: GlobalOptions): Promise<void> {
   }
   await removeStack(name);
   console.log(ui.ok('The hosted dashboard is removed. Your sites and projects are untouched.'));
+}
+
+/** Replaces the session secret, so every session cookie stops being valid. */
+async function signOutAll(global: GlobalOptions): Promise<void> {
+  const stack = await findStack(dashboardStackName(global.stackName));
+  if (!stack) throw new Error('The dashboard is not deployed. Run: shipzy dashboard --deploy');
+  const arn = outputsOf(stack)['SecretArn']!;
+  const current = JSON.parse(await getSecret(arn)) as Record<string, string>;
+  await putSecret(arn, JSON.stringify({ ...current, sessionSecret: randomBytes(32).toString('base64url') }));
+  console.log(ui.ok('Everyone is signed out of the hosted dashboard within 5 minutes.'));
+  console.log('Allowed users can sign in again with GitHub. To stop someone signing in, deploy with a new --allow list.');
+}
+
+export const AUDIT_TAG = 'SHIPZY_AUDIT';
+
+export interface AuditEntry {
+  at: string;
+  outcome: string;
+  login?: string;
+  ip?: string;
+  reason?: string;
+}
+
+/** Reads the records the web function writes (apps/dashboard/lib/audit.ts) out of its log lines. */
+export function parseAuditLine(message: string): AuditEntry | undefined {
+  const start = message.indexOf(`${AUDIT_TAG} {`);
+  if (start === -1) return undefined;
+  try {
+    const entry = JSON.parse(message.slice(start + AUDIT_TAG.length + 1).trim()) as AuditEntry;
+    return typeof entry.at === 'string' && typeof entry.outcome === 'string' ? entry : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Sign-ins, refusals, failures and sign-outs on the hosted dashboard, newest last. */
+async function signIns(global: GlobalOptions, daysArg = '7'): Promise<void> {
+  const days = Number(daysArg);
+  if (!Number.isInteger(days) || days < 1 || days > 14)
+    throw new Error('--days must be a whole number from 1 to 14 (logs are kept 14 days).');
+  const name = dashboardStackName(global.stackName);
+  if (!(await findStack(name))) throw new Error('The dashboard is not deployed. Run: shipzy dashboard --deploy');
+
+  const client = new CloudWatchLogsClient({});
+  const entries: AuditEntry[] = [];
+  let token: string | undefined;
+  do {
+    const page = await client.send(
+      new FilterLogEventsCommand({
+        logGroupName: `/aws/lambda/${name}-web`,
+        startTime: Date.now() - days * 86_400_000,
+        filterPattern: `"${AUDIT_TAG}"`,
+        nextToken: token,
+      }),
+    );
+    for (const e of page.events ?? []) {
+      const entry = parseAuditLine(e.message ?? '');
+      if (entry) entries.push(entry);
+    }
+    token = page.nextToken;
+  } while (token);
+
+  if (entries.length === 0) return console.log(`No sign-in activity in the last ${days} day${days === 1 ? '' : 's'}.`);
+  entries.sort((a, b) => a.at.localeCompare(b.at));
+  for (const e of entries) {
+    const when = e.at.replace('T', ' ').slice(0, 19);
+    const who = e.login ?? '-';
+    const word = e.outcome.padEnd(12);
+    const outcome = e.outcome === 'signed-in' || e.outcome === 'signed-out' ? ui.green(word) : ui.yellow(word);
+    console.log(`${ui.dim(when)}  ${outcome}  ${who.padEnd(20)}  ${ui.dim(e.ip ?? '')}${e.reason ? ui.dim(`  ${e.reason}`) : ''}`);
+  }
 }
