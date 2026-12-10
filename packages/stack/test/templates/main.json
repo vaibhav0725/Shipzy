@@ -1313,6 +1313,122 @@
         ]
       },
       "Condition": "HasBudget"
+    },
+    "AlertTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "DisplayName": "shipzy alerts",
+        "TopicName": {
+          "Fn::Sub": "${AWS::StackName}-alerts"
+        }
+      },
+      "Condition": "HasAlerts"
+    },
+    "AlertSubscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Properties": {
+        "Endpoint": {
+          "Ref": "AlertEmail"
+        },
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlertTopic"
+        }
+      },
+      "Condition": "HasAlerts"
+    },
+    "BuildFailuresAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopic"
+          }
+        ],
+        "AlarmDescription": "A remote, GitHub or preview build failed. See: shipzy builds",
+        "AlarmName": {
+          "Fn::Sub": "${AWS::StackName}-build-failures"
+        },
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "ProjectName",
+            "Value": {
+              "Ref": "Build45A36621"
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "FailedBuilds",
+        "Namespace": "AWS/CodeBuild",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      },
+      "Condition": "HasAlerts"
+    },
+    "EngineErrorsAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopic"
+          }
+        ],
+        "AlarmDescription": "The engine (promote, previews) failed. See its log in CloudWatch.",
+        "AlarmName": {
+          "Fn::Sub": "${AWS::StackName}-engine-errors"
+        },
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Engine7B56DDA2"
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      },
+      "Condition": "HasAlerts"
+    },
+    "WebhookErrorsAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopic"
+          }
+        ],
+        "AlarmDescription": "The GitHub webhook failed: a push may not have deployed.",
+        "AlarmName": {
+          "Fn::Sub": "${AWS::StackName}-webhook-errors"
+        },
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "WebhookB701416B"
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      },
+      "Condition": "HasAlerts"
     }
   },
   "Conditions": {
@@ -1363,9 +1479,26 @@
           ]
         }
       ]
+    },
+    "HasAlerts": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AlertEmail"
+            },
+            ""
+          ]
+        }
+      ]
     }
   },
   "Parameters": {
+    "ShipzyVersion": {
+      "Type": "String",
+      "Default": "",
+      "Description": "The shipzy version that last updated this stack; set by `shipzy init`"
+    },
     "EngineKey": {
       "Type": "String",
       "Default": "",
@@ -1381,6 +1514,11 @@
       "Type": "String",
       "Default": "",
       "Description": "Where the spending alert is emailed"
+    },
+    "AlertEmail": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Where failure alerts are emailed (failed builds, engine and webhook errors); empty means none. Set by `shipzy init --alerts`"
     }
   },
   "Outputs": {

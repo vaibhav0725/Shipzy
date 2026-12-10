@@ -138,6 +138,11 @@ export class DashboardStack extends cdk.Stack {
           'cloudformation:CreateStack',
           'cloudformation:UpdateStack',
           'cloudformation:DeleteStack',
+          // Updates go through a change set, checked for replaced resources first (apps/cli/src/lib/change-set.ts).
+          'cloudformation:CreateChangeSet',
+          'cloudformation:DescribeChangeSet',
+          'cloudformation:ExecuteChangeSet',
+          'cloudformation:DeleteChangeSet',
           'cloudformation:DescribeStackEvents',
           'cloudformation:DescribeStackResources',
           'cloudformation:GetTemplate',

@@ -28,8 +28,8 @@ shipzy is an **early preview**. Everything below is as accurate as we can make i
 
 ## Known gaps
 
-- shipzy's main features have been verified by running them against a real AWS account, including failure cases and a full create and destroy of a throwaway stack. It does **not** yet have an automated test suite, and it has **not** had an independent security audit.
-- Not yet exercised for real: replacing a hostname that another distribution already holds, updating an existing domain stack in place, and registering the webhook on a repository owned by a GitHub organization (which may need an owner to approve the token).
+- shipzy's main features have been verified by running them against a real AWS account, including failure cases and a full create and destroy of a throwaway stack. It has an automated unit test suite that runs on every change, but end-to-end tests against AWS are not automated yet, and it has **not** had an independent security audit.
+- Not yet exercised for real: replacing a hostname that another distribution already holds, updating an existing domain stack in place (shipzy now previews such an update and stops before replacing anything that holds live state), and registering the webhook on a repository owned by a GitHub organization (which may need an owner to approve the token).
 
 ## Roadmap
 

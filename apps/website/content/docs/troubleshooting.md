@@ -25,6 +25,9 @@ order: 2
 | A site still shows the old version | Routing changes take about 30 seconds to reach every location. |
 | A missing page shows a plain "Access Denied" instead of a 404 | The project's address or domain was created before 404 pages were added. Recreate it (delete and redeploy the project, or `domain rm` then `domain add`). |
 | `init` fails, or the stack shows `ROLLBACK_COMPLETE` | Rerun `init`: it removes the failed stack and tries again, and prints the resource that actually failed. |
+| `Stopped before updating <stack>: the update would …` | The update would replace or remove a resource that holds live state (for example the distribution or a bucket), which means downtime or lost data, so nothing was changed. This usually comes from a CLI upgrade. Check the release notes, then rerun with `SHIPZY_ALLOW_REPLACEMENT=1` if it is intended. |
+| `Stack … was last updated by shipzy X; this is Y` | The CLI and stack versions differ. Run `shipzy init` to update the stack, or update the CLI if the stack is newer. |
+| Anything else, or you are not sure where to start | Run `shipzy doctor`. It checks credentials, the stack, versions, the GitHub token and the network, and says how to fix what fails. |
 | The CLI hangs on AWS calls | Your network may advertise IPv6 but drop it. shipzy already prefers IPv4. For your own scripts, start Node with `NODE_OPTIONS="--dns-result-order=ipv4first --no-network-family-autoselection"`. |
 | `The local dashboard is an optional download and is not installed` | Run `shipzy dashboard --install`, or answer `y` when it asks. |
 | `Unknown option` after pasting `--stack-name` from a shell variable in zsh | zsh does not split unquoted variables into words. Write the option out in full. |

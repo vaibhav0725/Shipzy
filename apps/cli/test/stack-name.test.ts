@@ -25,3 +25,15 @@ describe('stack names and the shipped IAM policy', () => {
     expect(permissionHint('ShipzyTest', 'Stack "ShipzyTest" not found. Run `shipzy init` first.')).toBe('');
   });
 });
+
+describe('permissionHint for an out-of-date policy', () => {
+  it('points at the policy when a newer action is refused', () => {
+    const msg =
+      'AlertTopic: User: arn:aws:iam::1:user/deployer-cli is not authorized to perform: SNS:GetTopicAttributes on resource: arn:aws:sns:us-east-1:1:DeployerSmokeTest-alerts';
+    expect(permissionHint('DeployerSmokeTest', msg)).toMatch(/IAM policy is older/);
+  });
+
+  it('says nothing for an older action on a covered stack', () => {
+    expect(permissionHint('Deployer', 'User x is not authorized to perform: s3:PutObject')).toBe('');
+  });
+});
