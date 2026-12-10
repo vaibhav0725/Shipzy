@@ -24,6 +24,7 @@ import { rollback } from './commands/rollback.js';
 import { cost } from './commands/cost.js';
 import { dashboardHost } from './commands/dashboard-host.js';
 import { status } from './commands/status.js';
+import { doctor } from './commands/doctor.js';
 import { DEFAULT_GRACE_MINUTES, DEFAULT_KEEP } from '@shipzy/core';
 
 // Some networks advertise IPv6 but drop it, and Node's connection racing then stalls AWS
@@ -108,6 +109,12 @@ program
   .description('Show the account, stack, CloudFront URL and totals')
   .option('--json', 'machine-readable output')
   .action((opts) => status(opts, globals()));
+
+program
+  .command('doctor')
+  .description('Check credentials, the stack, versions, the GitHub token and the network, and say how to fix what fails')
+  .option('--json', 'machine-readable output')
+  .action((opts) => doctor(opts, globals()));
 
 program
   .command('cost')
