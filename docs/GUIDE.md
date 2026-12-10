@@ -786,8 +786,13 @@ independent security review. The website's "Dashboard in your AWS account" page 
 - **Buckets are private.** Visitors only reach site files through CloudFront. To serve custom domains, the sites
   bucket policy allows any CloudFront distribution **in the same AWS account** to read it through the Origin Access
   Control. Nothing outside the account can.
-- **Build code is arbitrary code.** CodeBuild runs a project's own install and build scripts in your account, with the
-  build role's permissions. Only build code you trust.
+- **Build code runs without AWS access.** A project's install and build scripts (and every package's install
+  script) run in CodeBuild as a separate user with no AWS credentials and only that project's own variables. They
+  cannot reach the sites bucket, the routing engine, other projects' variables or the GitHub token; the build refuses
+  to start if they could. Fetching the source, uploading and promoting happen outside them. A preview build still
+  receives the project's production variables (with preview values laid over them), so anyone who can open a pull
+  request from a branch of the repository can read those values in the built site or the build log: keep real
+  secrets out of build-time variables.
 - **Dev credentials.** During development an admin IAM user was used. Before any wider release, replace that with a
   least-privilege policy for whoever runs the CLI. Any access key that has been pasted into a chat, ticket or log
   should be deactivated and replaced.

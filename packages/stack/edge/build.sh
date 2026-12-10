@@ -4,6 +4,12 @@
 #                        SOURCE_TYPE (s3|github) SOURCE_S3_KEY | SOURCE_REPO SOURCE_REF [SOURCE_PUBLIC=1: clone without a token]
 #                        [INSTALL_COMMAND] [BUILD_COMMAND]
 #                        [DEPLOY_PREVIEW_PR]   (set when this is a preview of a pull request)
+#                        [DEPLOY_ENV_NAMES]    (comma-separated names of the project's own variables, set from SSM)
+#
+# The project's install and build commands are code from the repository and its dependencies. They run as a
+# separate user with no AWS credentials and only the project's own variables, so neither a pull request nor a
+# package's install script can reach the sites bucket, the routing engine, other projects' variables or the GitHub
+# token. Everything that needs AWS (fetching, uploading, promoting) runs before or after them, as this script.
 set -euo pipefail
 
 : "${DEPLOY_PROJECT:?}" "${DEPLOY_ID:?}" "${SOURCE_TYPE:?}"
@@ -66,6 +72,36 @@ esac
 cd "$SRC"
 [ -f package.json ] || { echo "No package.json at the project root."; exit 1; }
 
+BUILD_USER=shipzy-build
+id -u "$BUILD_USER" > /dev/null 2>&1 || useradd --create-home --shell /bin/bash "$BUILD_USER"
+chown -R "$BUILD_USER:" "$SRC"
+# The image may install Node.js under /root; the build user needs to run it, not to read anything there.
+chmod o+x /root 2> /dev/null || true
+
+# Runs a command line as the build user: no AWS credentials, only the project's own variables.
+as_builder() {
+  local vars=("HOME=/home/$BUILD_USER" "USER=$BUILD_USER" "PATH=$PATH" "LANG=C.UTF-8" "CI=true")
+  local name
+  # A network proxy, if the build environment uses one, is needed to download packages.
+  for name in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy NODE_EXTRA_CA_CERTS; do
+    [ -n "${!name:-}" ] && vars+=("$name=${!name}")
+  done
+  local names="${DEPLOY_ENV_NAMES:-}"
+  for name in ${names//,/ }; do
+    [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && [ -n "${!name+set}" ] && vars+=("$name=${!name}")
+  done
+  (cd "$SRC" && runuser -u "$BUILD_USER" -- env -i "${vars[@]}" bash -c "$1")
+}
+
+# Fail closed: never run the project's code if the build user could still act in AWS, through the AWS CLI or the
+# instance metadata service.
+if as_builder 'aws sts get-caller-identity --cli-connect-timeout 3 --cli-read-timeout 3' > /dev/null 2>&1 ||
+  as_builder 'curl -sf -m 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60"' > /dev/null 2>&1; then
+  echo "Refusing to build: the build user can still reach AWS credentials."
+  exit 1
+fi
+echo "==> Install and build run as $BUILD_USER, with no AWS access"
+
 # The same framework detection the CLI uses (embedded here when the CLI is built).
 # @@DETECT_JS@@
 node /tmp/detect.cjs detect > /dev/null   # fails fast, with the reason, on a project that cannot be deployed
@@ -81,9 +117,9 @@ else
 fi
 
 echo "==> Installing: ${INSTALL_COMMAND:-$INSTALL}"
-bash -c "${INSTALL_COMMAND:-$INSTALL}"
+as_builder "${INSTALL_COMMAND:-$INSTALL}"
 echo "==> Building: ${BUILD_COMMAND:-$PM run build}"
-if ! bash -c "${BUILD_COMMAND:-$PM run build}" 2>&1 | tee /tmp/build.log; then
+if ! as_builder "${BUILD_COMMAND:-$PM run build}" 2>&1 | tee /tmp/build.log; then
   node /tmp/detect.cjs hint /tmp/build.log || true
   echo
   exit 1
