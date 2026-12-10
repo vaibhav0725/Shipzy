@@ -100,6 +100,7 @@ if as_builder 'aws sts get-caller-identity --cli-connect-timeout 3 --cli-read-ti
   echo "Refusing to build: the build user can still reach AWS credentials."
   exit 1
 fi
+echo "==> Install and build run as $BUILD_USER, with no AWS access"
 
 # The same framework detection the CLI uses (embedded here when the CLI is built).
 # @@DETECT_JS@@
