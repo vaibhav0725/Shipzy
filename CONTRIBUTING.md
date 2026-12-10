@@ -59,6 +59,11 @@ Tests live in `test/` folders next to each package's `src/`, and run against the
 AWS calls are mocked with `aws-sdk-client-mock`. `packages/core/test/fake-aws.ts` is an in-memory S3 bucket and
 KeyValueStore with S3's conditional-write behaviour. A bug fix should come with a test that fails without it.
 
+`scripts/e2e/run.mjs` (`npm run e2e -- --stack-name DeployerE2e --yes`) runs the real thing against an AWS account on
+a throwaway stack, including an upgrade from a published version with `--from`. It costs a few cents and takes about
+half an hour, so it is run before a release rather than on every pull request. See
+[scripts/e2e/README.md](scripts/e2e/README.md).
+
 ## Security issues
 
 Please report them privately, as described in [SECURITY.md](SECURITY.md), not in a public issue.
