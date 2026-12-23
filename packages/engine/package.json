@@ -9,10 +9,10 @@
     "build": "tsc -p . --noEmit && node scripts/build.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.0",
     "fflate": "^0.8.4",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@aws-sdk/client-lambda": "^3.1185.0",
